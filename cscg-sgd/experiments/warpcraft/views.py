@@ -11,8 +11,8 @@ from .files import read_json, save_arrays, save_frames, write_json
 
 
 def capture_views(dataset, output, resolution=512):
-    from warpcraft_eval.env_adapter import MazeEnv
-    from warpcraft_eval.levels import bank_path, load_benchmark_level
+    from .env_adapter import MazeEnv
+    from .levels import bank_path, load_benchmark_level
     dataset, output = Path(dataset), Path(output)
     output.mkdir(parents=True, exist_ok=True)
     configuration = read_json(dataset / 'configuration.json')

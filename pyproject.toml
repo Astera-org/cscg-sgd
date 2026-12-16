@@ -12,9 +12,18 @@ license-files = ["LICENSE", "licenses/Apache-2.0.txt", "licenses/NOTICE.txt"]
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "jax==0.9.2", "numpy==2.4.4", "scipy==1.17.1", "optax==0.2.8",
-    "pydantic==2.12.5", "matplotlib==3.10.8", "igraph==1.0.0", "pillow==12.2.0", "msgspec==0.21.1",
+    "pydantic==2.12.5", "matplotlib==3.10.8", "igraph==1.0.0", "pillow>=12.2.0", "msgspec==0.21.1",
 ]
 [project.optional-dependencies]
+warpcraft = ["warpcraft"]
 cuda = ["jax[cuda13]==0.9.2; sys_platform == 'linux'"]
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu129", marker = "sys_platform == 'linux'"}]
+warpcraft = {git = "https://github.com/Astera-org/warpcraft-engine", rev = "daeb78ba3399fa6b349a868d9ae6f5daf2762f20"}
+[[tool.uv.index]]
+name = "pytorch-cu129"
+url = "https://download.pytorch.org/whl/cu129"
+explicit = true

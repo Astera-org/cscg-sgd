@@ -90,11 +90,10 @@ def graph_readout(matrix, clones, dataset, perception, output):
 
 
 def evaluate(dataset, perception, fit, phase, method, output):
-    from warpcraft_eval.eval_data import EvalDataConfig, EvalTrial
-    from warpcraft_eval.env_adapter import MazeEnv
-    from warpcraft_eval.harness import _score_trial, _trial_engine_noise_seed, _trial_noise_rngs
-    from warpcraft_eval.levels import bank_path, load_benchmark_level
-    from warpcraft_eval.simulate import simulate_online
+    from .eval_data import EvalDataConfig, EvalTrial
+    from .env_adapter import MazeEnv
+    from .levels import bank_path, load_benchmark_level
+    from .simulate import _trial_engine_noise_seed, _trial_noise_rngs, score_trial, simulate_online
     dataset, perception, fit, output = map(Path, (dataset, perception, fit, output))
     output.mkdir(parents=True, exist_ok=True)
     configuration = read_json(perception / 'configuration.json')
@@ -122,7 +121,7 @@ def evaluate(dataset, perception, fit, phase, method, output):
                                       noise_rngs=_trial_noise_rngs(eval_config, trial), max_actions=500,
                                       navigation_control_mode='discrete', v_fwd_noise_std=eval_config.v_fwd_noise_std,
                                       v_turn_noise_std=eval_config.v_turn_noise_std)
-            result = asdict(_score_trial(level, trial, rollout, dynamics))
+            result = asdict(score_trial(trial, rollout, dynamics))
             result.update(stopped=rollout.stopped, min_distance_m=float(rollout.min_distance_m),
                           termination='planner_stop' if rollout.stopped else
                           'action_budget' if len(rollout.actions) == 500 else 'environment_done')

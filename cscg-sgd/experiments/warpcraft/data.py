@@ -17,9 +17,9 @@ SPLITS = {'validation': (10000, 16), 'calibration': (20000, 64), 'test': (30000,
 
 def resolved(seed):
     """Load the data collection, evaluation and model settings for one training seed."""
-    from warpcraft_eval.collect import TrainDataConfig
-    from warpcraft_eval.config import maze_dynamics
-    from warpcraft_eval.eval_data import EvalDataConfig
+    from .collect import TrainDataConfig
+    from .config import maze_dynamics
+    from .eval_data import EvalDataConfig
 
     settings = read_json(CONFIG)
     dynamics = maze_dynamics(**settings["dynamics"], unlit=False, max_steps=settings["max_actions"] + 50)
@@ -30,15 +30,15 @@ def resolved(seed):
 
 def recorded_dynamics(configuration):
     """The dynamics a corpus was rendered under, from its configuration.json."""
-    from warpcraft_eval.config import DynamicsConfig
+    from .config import DynamicsConfig
     return msgspec.convert(configuration['dynamics'], type=DynamicsConfig)
 
 
 def collect(output, env_id, seed):
-    from warpcraft_eval.collect import collect_training_data
-    from warpcraft_eval.env_adapter import MazeEnv
-    from warpcraft_eval.eval_data import build_eval_data
-    from warpcraft_eval.levels import MazeLevel, bank_path, load_benchmark_level
+    from .collect import collect_training_data
+    from .env_adapter import MazeEnv
+    from .eval_data import build_eval_data
+    from .levels import MazeLevel, bank_path, load_benchmark_level
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     evaluation, train, dynamics, params = resolved(seed)
