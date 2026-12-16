@@ -1,3 +1,5 @@
+"""Load the two packaged layouts and compute cell centers and distances."""
+
 from __future__ import annotations
 
 from collections import deque
@@ -14,15 +16,6 @@ from .analysis import ENVIRONMENTS
 def validate_room(name: str) -> None:
     if name not in ENVIRONMENTS:
         raise KeyError(f"Unknown WarpCraft environment {name!r}. Choose from {ENVIRONMENTS}.")
-
-
-@dataclass(frozen=True)
-class GoalSpec:
-    """A goal landmark: its index in the level, world position, and palette color."""
-
-    index: int
-    position: np.ndarray  # (3,) float64 world xyz
-    color: int
 
 
 _WALL_OLD_MIN, _WALL_OLD_MAX = ord("0"), ord("8")
@@ -103,7 +96,7 @@ def _passable(grid: npt.NDArray[np.uint8], cell: tuple[int, int]) -> bool:
     return not _is_wall(int(grid[r, c]))  # floor or target
 
 
-def position_delta(level: BenchmarkLevel, before: npt.ArrayLike, after: npt.ArrayLike) -> npt.NDArray[np.float64]:
+def position_delta(before: npt.ArrayLike, after: npt.ArrayLike) -> npt.NDArray[np.float64]:
     """Return local ``after - before`` for a single realized transition.
 
     Inputs follow NumPy broadcasting and may contain either XY or XYZ positions.
@@ -114,9 +107,9 @@ def position_delta(level: BenchmarkLevel, before: npt.ArrayLike, after: npt.Arra
     return delta
 
 
-def position_distance(level: BenchmarkLevel, before: npt.ArrayLike, after: npt.ArrayLike) -> float:
-    """Position distance under the level's topology."""
-    return float(np.linalg.norm(position_delta(level, before, after)))
+def position_distance(before: npt.ArrayLike, after: npt.ArrayLike) -> float:
+    """Euclidean distance between positions."""
+    return float(np.linalg.norm(position_delta(before, after)))
 
 
 def _neighbors(level: BenchmarkLevel, cell: Cell) -> tuple[Cell, ...]:
@@ -149,11 +142,3 @@ def cell_center(level: BenchmarkLevel, cell: Cell) -> tuple[float, float, float]
     y = float(oy + row * level.cell_scale + 1)
     z = _PLAYER_Z
     return (x, y, z)
-
-
-def goal_specs(level: BenchmarkLevel) -> list[GoalSpec]:
-    specs: list[GoalSpec] = []
-    for index, cell in enumerate(level.target_cells):
-        x, y, z = cell_center(level, cell)
-        specs.append(GoalSpec(index=index, position=np.array([x, y, z], dtype=np.float64), color=index))
-    return specs

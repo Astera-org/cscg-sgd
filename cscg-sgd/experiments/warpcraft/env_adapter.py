@@ -1,3 +1,5 @@
+"""Run the same discrete movement commands during collection and navigation."""
+
 from __future__ import annotations
 
 import math
@@ -7,7 +9,7 @@ from typing import TYPE_CHECKING, Any, Protocol, cast
 import numpy as np
 import numpy.typing as npt
 
-from .actions import FORWARD, TURN_LEFT, TURN_RIGHT, ContinuousControl
+from .actions import FORWARD, TURN_LEFT, TURN_RIGHT, Control
 from .config import DynamicsConfig
 from .levels import CELL_SCALE, BenchmarkLevel, validate_room
 from .levels import bank_path as packaged_bank_path
@@ -19,18 +21,15 @@ _MOVE_SPEED_PER_UNIT = 60.0
 
 _DEFAULT_FORWARD_STRIDE = 0.2
 
-_CONTINUOUS_NATIVE_DISTANCE = 1.0
-
-_SAFETY_EPSILON = 1.0e-6
+_NATIVE_DISTANCE = 1.0
 
 
-def validate_continuous_level(level: BenchmarkLevel) -> None:
+def validate_level(level: BenchmarkLevel) -> None:
     """Validate the native-substep safety contract for a benchmark level."""
     if not math.isclose(float(level.cell_scale), float(CELL_SCALE), rel_tol=0.0, abs_tol=1e-07):
         raise ValueError(
-            f"continuous memory-maze control requires the installed {CELL_SCALE:g}-unit wall scale, got cell_scale={level.cell_scale!r}"
+            f"memory-maze control requires the installed {CELL_SCALE:g}-unit wall scale, got cell_scale={level.cell_scale!r}"
         )
-    _continuous_step_policy(level)
 
 
 def _validate_multiplier_range(
@@ -68,84 +67,32 @@ def validate_controller_dynamics(config: DynamicsConfig) -> None:
         raise ValueError(f"turn_angle_deg must be finite, got {config.turn_angle_deg!r}")
 
 
-def _continuous_step_policy(level: BenchmarkLevel) -> tuple[float, float]:
-    """Return ``(realized_piece_cap, collision/topology clearance)``."""
-    authored_cap = _CONTINUOUS_NATIVE_DISTANCE
-    clearance = float(level.cell_scale)
-    if not math.isfinite(clearance) or clearance <= _SAFETY_EPSILON:
-        raise ValueError(f"continuous movement requires positive collision/topology clearance, got {clearance!r}")
-    realized_piece = min(authored_cap, clearance - _SAFETY_EPSILON)
-    if not math.isfinite(realized_piece) or realized_piece <= 0.0:
-        raise ValueError(f"continuous movement leaves no positive wall-safe native piece: clearance={clearance:g}")
-    return (realized_piece, clearance)
-
-
-def continuous_native_substep(
-    level: BenchmarkLevel,
-    config: DynamicsConfig | None = None,
-) -> float:
-    """Return the largest realized forward piece safe for this level.
-
-    ``config`` remains accepted for source compatibility and, when supplied,
-    validates its actuator knobs. Noise is applied before subdivision, so the
-    geometric cap itself no longer shrinks by the maximum multiplier.
-    """
-    validate_continuous_level(level)
-    if config is not None:
-        validate_controller_dynamics(config)
-    planned_piece, _ = _continuous_step_policy(level)
-    return planned_piece
-
-
-def fixed_native_steps(level: BenchmarkLevel, config: DynamicsConfig, forward_bound: float) -> int:
-    """Native pieces per command under batched collection's fixed forward bound.
-
-    The schedule depends only on the configured bound, so a walk's native steps
-    do not depend on the other walks in its batch.
-    """
-    noise_max = float(config.move_noise_max) if config.move_noise_enabled else 1.0
-    return max(
-        1,
-        math.ceil(forward_bound / _CONTINUOUS_NATIVE_DISTANCE),
-        math.ceil(forward_bound * noise_max / continuous_native_substep(level)),
-    )
-
-
 def discrete_forward_stride(config: DynamicsConfig) -> float:
     """Return one discrete native stride, rejecting unsafe macro actions."""
     stride = _DEFAULT_FORWARD_STRIDE if config.forward_stride is None else float(config.forward_stride)
     if not math.isfinite(stride) or stride < 0.0:
         raise ValueError(f"discrete forward_stride must be finite and nonnegative, got {stride!r}")
-    if stride > _CONTINUOUS_NATIVE_DISTANCE:
+    if stride > _NATIVE_DISTANCE:
         raise ValueError(
-            "discrete forward_stride cannot exceed 1.0 because discrete commands "
-            "execute one native movement step; use continuous collection or "
-            "navigation for wall-safe subdivision"
+            "discrete forward_stride cannot exceed 1.0 because discrete commands execute one native movement step."
         )
     return stride
 
 
-def discrete_control(action_id: int, config: DynamicsConfig) -> ContinuousControl:
+def discrete_control(action_id: int, config: DynamicsConfig) -> Control:
     """Map one categorical eval action to its nominal physical command."""
     if action_id == FORWARD:
-        return ContinuousControl(v_forward=discrete_forward_stride(config), v_turn=0.0)
+        return Control(v_forward=discrete_forward_stride(config), v_turn=0.0)
     if action_id not in (TURN_LEFT, TURN_RIGHT):
         raise ValueError(f"unknown eval action id {action_id!r}")
     turn = math.radians(float(config.turn_angle_deg))
     if not math.isfinite(turn):
         raise ValueError(f"turn_angle_deg must be finite, got {config.turn_angle_deg!r}")
-    return ContinuousControl(v_forward=0.0, v_turn=-turn if action_id == TURN_LEFT else turn)
+    return Control(v_forward=0.0, v_turn=-turn if action_id == TURN_LEFT else turn)
 
 
 def movement_from_dynamics(config: DynamicsConfig) -> MovementConfig:
-    """Build the warpcraft ``MovementConfig`` realizing ``config``'s exact kinematics.
-
-    The engine always exposes a one-world-unit native forward scale. The shared
-    controller expresses fixed discrete strides and arbitrary continuous distances
-    through ``player.move_intent``. Movement noise/inertia remain engine-native.
-    Turn noise/inertia are disabled here because the controller applies them once
-    per logical command before any internal forward substeps.
-    """
+    """The engine handles movement noise. The controller applies turn noise."""
     import dataclasses
 
     from warpcraft.env.new_memory_maze import MEMORY_MAZE_MOVEMENT
@@ -153,7 +100,7 @@ def movement_from_dynamics(config: DynamicsConfig) -> MovementConfig:
     validate_controller_dynamics(config)
     return dataclasses.replace(
         MEMORY_MAZE_MOVEMENT,
-        move_speed=_CONTINUOUS_NATIVE_DISTANCE * _MOVE_SPEED_PER_UNIT,
+        move_speed=_NATIVE_DISTANCE * _MOVE_SPEED_PER_UNIT,
         look_delta_deg=float(config.turn_angle_deg),
         move_inertia_enabled=bool(config.move_inertia_enabled),
         move_inertia_retain=float(config.move_inertia_retain),
@@ -170,24 +117,13 @@ def movement_from_dynamics(config: DynamicsConfig) -> MovementConfig:
 
 
 class MazeEnvLike(Protocol):
-    """Structural type for any object that drives a single-world maze environment.
-
-    ``MazeEnv`` satisfies this structurally; test stubs may implement it without
-    subclassing anything. Do NOT add ``@runtime_checkable`` — nothing calls
-    ``isinstance`` against this Protocol.
-    """
+    """Single-world interface used during navigation."""
 
     def reset(self) -> None: ...
     def teleport(self, *, x: float, y: float, z: float, yaw: float) -> None: ...
     def agent_pose(self) -> tuple[float, float, float, float]: ...
     def render(self) -> npt.NDArray[np.uint8]: ...
-    def step_control(self, action_id: int) -> None: ...
-    def step_continuous(
-        self,
-        control: ContinuousControl,
-        *,
-        subdivide: bool = True,
-    ) -> ContinuousStepTrace: ...
+    def step_control(self, action_id: int) -> StepTrace: ...
 
     @property
     def done(self) -> bool: ...
@@ -195,8 +131,8 @@ class MazeEnvLike(Protocol):
 
 
 @dataclass(frozen=True)
-class ContinuousStepTrace:
-    """Native state boundaries visited by one logical continuous command."""
+class StepTrace:
+    """Native state boundaries visited by one logical command."""
 
     positions: npt.NDArray[np.float32]  # (native_substeps + 1, 3), including start
     yaws: npt.NDArray[np.float32]  # (native_substeps + 1,), row 0 is pre-turn
@@ -208,7 +144,7 @@ class ControlStepResult:
     """Post-turn command headings and optional native-boundary trace."""
 
     command_yaws: npt.NDArray[np.float32] | None
-    trace: ContinuousStepTrace | None
+    trace: StepTrace | None
 
 
 class _TensorLike(Protocol):
@@ -287,12 +223,7 @@ class _BatchedEnvState(Protocol):
 
 
 class BatchedMemoryMazeHandle(Protocol):
-    """Structural type for the batched env returned by ``create_new_memory_maze``.
-
-    Used by ``collect.py`` for multi-world data collection. The broader tensor
-    surface (slice indexing, ``index_fill_``, ``zero_``) is exposed here rather
-    than in the single-world ``MemoryMazeHandle``.
-    """
+    """Batched WarpCraft tensors used for walk collection."""
 
     player: _BatchedPlayerState
     frame: _BatchedFrameState
@@ -312,118 +243,53 @@ def step_control_worlds(
     level: BenchmarkLevel,
     config: DynamicsConfig,
     *,
-    subdivide: bool,
-    forward_bound: float | None = None,
     capture_trace: bool = False,
     capture_command_yaws: bool = True,
     device_controls: object | None = None,
 ) -> ControlStepResult:
-    """Execute one logical turn-then-forward command for each leading world.
-
-    The controller samples one command-level movement multiplier and turn
-    multiplier. The noisy turn (plus optional camera inertia) is applied exactly
-    once, before movement. Continuous execution divides the noisy forward
-    distance into equal collision/topology-safe pieces; categorical execution
-    deliberately keeps its validated canonical stride as one native piece.
-    WarpCraft then owns movement inertia, collision, topology modifiers, and
-    sliding. The player step counter is held at the logical tick across internal
-    steps so one command consumes one episode/noise tick and one noise draw.
-
-    ``forward_bound`` gives batched collection a fixed subdivision schedule
-    derived from its configured range. This keeps a walk byte-identical across
-    batch/shard layouts. Single-world navigation leaves it unset and uses the
-    realized command itself.
-
-    When ``capture_trace`` is true, the returned arrays have an additional
-    ``worlds`` dimension after the native-step dimension.
-    """
+    """Advance each world by one action and optionally record both boundary poses."""
     import torch
 
-    from warpcraft.engine.contracts import RenderDirtyState
-
-    from .control_kernels import clear_move_intent, hold_logical_step, realize_command
+    from .control_kernels import clear_move_intent, realize_command
 
     validate_controller_dynamics(config)
-    validate_continuous_level(level)
-    max_planned_piece = continuous_native_substep(level, config)
+    validate_level(level)
     precise_values = np.asarray(controls, dtype=np.float64)
     if precise_values.ndim != 2 or precise_values.shape[1] != 2 or precise_values.shape[0] < 1:
-        raise ValueError(f"continuous controls must have shape (worlds, 2), got {precise_values.shape}")
+        raise ValueError(f"controls must have shape (worlds, 2), got {precise_values.shape}")
     if not bool(np.all(np.isfinite(precise_values))):
-        raise ValueError("continuous controls must be finite")
+        raise ValueError("controls must be finite")
     if bool(np.any(precise_values[:, 0] < 0.0)):
-        raise ValueError("continuous forward distances must be nonnegative")
+        raise ValueError("forward distances must be nonnegative")
     values = precise_values.astype(np.float32)
     world_count = int(values.shape[0])
     nominal_max = float(np.max(values[:, 0]))
-    if forward_bound is not None:
-        if not math.isfinite(forward_bound) or forward_bound < nominal_max:
-            raise ValueError(
-                f"forward_bound must be finite and at least the largest command, got bound={forward_bound!r}, command={nominal_max!r}"
-            )
-    if not subdivide:
-        if forward_bound is not None:
-            raise ValueError("forward_bound is valid only when subdivide=True")
-        if nominal_max > _CONTINUOUS_NATIVE_DISTANCE:
-            raise ValueError(f"categorical execution cannot move more than 1.0 in one native step, got {nominal_max:g}")
-        noise_max = float(config.move_noise_max) if config.move_noise_enabled else 1.0
-        _, clearance = _continuous_step_policy(level)
-        if nominal_max * noise_max >= clearance:
-            raise ValueError(
-                f"discrete forward command is not safe as one noisy native step: distance={nominal_max:g}, noise_max={noise_max:g}, clearance={clearance:g}"
-            )
+    if nominal_max > _NATIVE_DISTANCE:
+        raise ValueError(f"categorical execution cannot move more than 1.0 in one native step, got {nominal_max:g}")
+    noise_max = float(config.move_noise_max) if config.move_noise_enabled else 1.0
+    clearance = float(level.cell_scale)
+    if nominal_max * noise_max >= clearance:
+        raise ValueError(
+            f"discrete forward command is not safe as one noisy native step: distance={nominal_max:g}, noise_max={noise_max:g}, clearance={clearance:g}"
+        )
     device = env.torch_device
     initial_positions = (
         np.asarray(env.player.pos[0:world_count].cpu().numpy(), dtype=np.float32).copy() if capture_trace else None
     )
     yaw = np.asarray(env.player.yaw[0:world_count].cpu().numpy(), dtype=np.float32).copy() if capture_trace else None
     capture_command_yaws = capture_command_yaws or capture_trace
-    substep_count: int | None
-    if subdivide and forward_bound is None:
-        substep_count = None
-    elif subdivide:
-        assert forward_bound is not None
-        substep_count = fixed_native_steps(level, config, float(forward_bound))
-    else:
-        substep_count = 1
-
-    def configure_forward_intent(native_steps: int) -> None:
-        forward_piece = values[:, 0] / np.float32(native_steps)
-        forward_intent = forward_piece / np.float32(_CONTINUOUS_NATIVE_DISTANCE)
-        env.episode.action[0:world_count].zero_()
-        env.player.move_intent[0:world_count].zero_()
-        env.player.move_intent[0:world_count, 0] = torch.from_numpy(forward_intent).to(device)
-        env.episode.render_dirty[0:world_count] = int(RenderDirtyState.VISUALS_INVALIDATED)
-
-    move_factor_tensor, command_yaw_tensor = realize_command(
-        env, precise_values, config, native_steps=substep_count, device_controls=device_controls
-    )
-    if substep_count is None:
-        import warp as wp
-
-        wp.synchronize_device(str(env.device))
-        move_factors = np.asarray(move_factor_tensor.detach().cpu().numpy(), dtype=np.float32)
-        realized_distance_bound = float(np.max(values[:, 0] * move_factors))
-        substep_count = max(
-            1,
-            math.ceil(nominal_max / _CONTINUOUS_NATIVE_DISTANCE),
-            math.ceil(realized_distance_bound / max_planned_piece),
-        )
-        configure_forward_intent(substep_count)
+    command_yaw_tensor = realize_command(env, precise_values, config, device_controls=device_controls)
     position_trace = [initial_positions] if initial_positions is not None else None
     yaw_trace = [yaw] if yaw is not None else None
 
     try:
-        for native_step in range(substep_count):
-            env.step()
-            if native_step + 1 < substep_count:
-                hold_logical_step(env, world_count)
-            if position_trace is not None:
-                if getattr(device, "type", None) == "cuda":
-                    torch.cuda.synchronize(device)
-                position_trace.append(np.asarray(env.player.pos[0:world_count].cpu().numpy(), dtype=np.float32).copy())
-                assert yaw_trace is not None
-                yaw_trace.append(np.asarray(env.player.yaw[0:world_count].cpu().numpy(), dtype=np.float32).copy())
+        env.step()
+        if position_trace is not None:
+            if getattr(device, "type", None) == "cuda":
+                torch.cuda.synchronize(device)
+            position_trace.append(np.asarray(env.player.pos[0:world_count].cpu().numpy(), dtype=np.float32).copy())
+            assert yaw_trace is not None
+            yaw_trace.append(np.asarray(env.player.yaw[0:world_count].cpu().numpy(), dtype=np.float32).copy())
     finally:
         clear_move_intent(env, world_count)
     command_yaws: npt.NDArray[np.float32] | None = None
@@ -436,17 +302,12 @@ def step_control_worlds(
         return ControlStepResult(command_yaws=command_yaws, trace=None)
     assert yaw_trace is not None
     assert command_yaws is not None
-    trace = ContinuousStepTrace(positions=np.stack(position_trace), yaws=np.stack(yaw_trace), command_yaws=command_yaws)
+    trace = StepTrace(positions=np.stack(position_trace), yaws=np.stack(yaw_trace), command_yaws=command_yaws)
     return ControlStepResult(command_yaws=command_yaws, trace=trace)
 
 
 class MazeEnv:
-    """Single-world warpcraft memory_maze wrapped to the eval.ken seam (numpy boundary).
-
-    Both categorical and direct physical commands execute through the same
-    turn-then-forward controller. WarpCraft remains responsible for movement
-    inertia, collision, topology modifiers, and wall sliding.
-    """
+    """Expose one maze through NumPy poses and RGB images."""
 
     def __init__(self, env: MemoryMazeHandle, level: BenchmarkLevel, config: DynamicsConfig | None = None) -> None:
         self._env = env
@@ -460,21 +321,14 @@ class MazeEnv:
         *,
         config: DynamicsConfig,
         bank_path: str | None,
-        env_id: str = "easy_square_5x5",
+        env_id: str,
         exec_mode: int = 1,
     ) -> MazeEnv:
 
-        validate_continuous_level(level)
+        validate_level(level)
         validate_controller_dynamics(config)
-        environment = create_benchmark_world(
-            env_id, level, config, bank_path=bank_path, num_worlds=1, exec_mode=exec_mode
-        )
+        environment = create_benchmark_world(env_id, config, bank_path=bank_path, num_worlds=1, exec_mode=exec_mode)
         return cls(environment, level, config)
-
-    @property
-    def raw_handle(self) -> MemoryMazeHandle:
-        """The underlying WarpCraft environment (for inspection tools such as the follow camera)."""
-        return self._env
 
     def reset(self) -> None:
         """Prime one episode using the benchmark's established reset tick."""
@@ -499,28 +353,20 @@ class MazeEnv:
         rgba_np = self._env.frame.rgba[0].detach().cpu().numpy()
         return np.ascontiguousarray(rgba_np[..., :3], dtype=np.uint8)
 
-    def step_control(self, action_id: int) -> None:
-        """Adapt one categorical action and execute it through the shared controller."""
-        self.step_continuous(discrete_control(int(action_id), self.dynamics), subdivide=False)
-
-    def step_continuous(self, control: ContinuousControl, *, subdivide: bool = True) -> ContinuousStepTrace:
-        """Apply one physical turn-then-forward logical command.
-
-        ``subdivide=False`` is the categorical adapter's validated one-native-step
-        policy. Direct continuous commands use wall-safe subdivision.
-        """
+    def step_control(self, action_id: int) -> StepTrace:
+        """Execute one discrete action and return the motion used for odometry."""
+        control = discrete_control(int(action_id), self.dynamics)
         result = step_control_worlds(
             cast(BatchedMemoryMazeHandle, self._env),
             np.asarray([[control.v_forward, control.v_turn]], dtype=np.float64),
             self.level,
             self.dynamics,
-            subdivide=subdivide,
             capture_trace=True,
         )
         self._env.render(force=True)
         trace = result.trace
         assert trace is not None
-        return ContinuousStepTrace(
+        return StepTrace(
             positions=trace.positions[:, 0, :],
             yaws=trace.yaws[:, 0],
             command_yaws=trace.command_yaws,
@@ -543,7 +389,6 @@ def lighting_mode(config: DynamicsConfig) -> LightingMode:
 
 def create_benchmark_world(
     env_id: str,
-    level: BenchmarkLevel,
     config: DynamicsConfig,
     *,
     bank_path: str | None,
@@ -552,10 +397,7 @@ def create_benchmark_world(
     exec_mode: int = 1,
     shared_episode: bool = False,
 ) -> Any:
-    """Build the exact world used by both collection and scored rollouts.
-
-    ``config.hide_targets`` removes every goal-marker voxel (see :mod:`.hidden_targets`).
-    """
+    """Create a maze with fixed visible targets for collection or navigation."""
     if bank_path is None:
         bank_path = str(packaged_bank_path(env_id))
     else:

@@ -120,7 +120,7 @@ For this worker, replace `--cpu --workers 1` with `--workers 4` on four visible 
 
 To redraw Section 7 from saved data, run `python study/paper/make_3d.py` from the repository root. This needs no engine or GPU.
 
-For fresh runs, [uv](https://docs.astral.sh/uv/) installs the [pinned public engine](https://github.com/Astera-org/warpcraft-engine/commit/daeb78ba3399fa6b349a868d9ae6f5daf2762f20). The study uses two layouts from Astera sandbox revision `7dea724ed52e5aafbcba2df5e5e3bf3e8856fe28`. The runtime in `cscg-sgd/experiments/warpcraft/` contains the sandbox code for the square room and T-maze. It supports the paper's uniform random walks, lit images, discrete movement and noisy odometry. The adapter in `cscg-sgd/experiments/warpcraft/adapter.py` connects the original perception and planning functions to this runtime. The training revision and exact equivalence to the historical engine across all trials remain unconfirmed.
+In a seed-0 comparison, the [pinned public engine](https://github.com/Astera-org/warpcraft-engine/commit/daeb78ba3399fa6b349a868d9ae6f5daf2762f20) rendered about 0.15% of training frames differently, so compare success rates by seed when individual trials differ.
 
 The optional CPU replay compares both images and every pose against the archived T-maze trajectory. It uses recorded actions, so it does not test action selection or training.
 
@@ -128,7 +128,7 @@ The optional CPU replay compares both images and every pose against the archived
 JAX_PLATFORMS=cpu uv run --locked --extra warpcraft python smoke_test.py warpcraft
 ```
 
-The original walk collector requires CUDA. To check both rooms, the three small fits per room and one navigation trial per fit on a Linux GPU, run `uv run --locked --extra warpcraft --extra cuda python smoke_test.py warpcraft-gpu`.
+The GPU check requires Linux with CUDA. It uses WarpCraft and JAX on the GPU to collect walks in both rooms, run three small fits per room and evaluate one trial per fit. Run `uv run --locked --extra warpcraft --extra cuda python smoke_test.py warpcraft-gpu`.
 
 For the full study, use a fresh checkout on Linux with four NVIDIA GPUs. Choose a temporary disk large enough for the frame and evidence arrays. Collecting the results replaces the five bundled files under `cscg-sgd/data/warpcraft/` in that checkout.
 
@@ -144,4 +144,4 @@ python study/paper/make_3d.py
 
 The study runs seeds 0, 1 and 2 in `hard_square_10x10` and `t_maze`. Each fit is evaluated after both phases on 50 trials. See `results/warpcraft/results.json` for the 36 evaluations and `study/paper/figures/` for the figure and tables.
 
-To run individual stages from `cscg-sgd/`, use `python -m experiments.warpcraft.stage --help`. The optional `WARPCRAFT_VISUAL_ADAPTER` override accepts a module implementing `perceive(dataset, output)` and `build_planner(matrix, clones, dataset, perception, folder, method)`.
+To run individual stages from `cscg-sgd/`, use `python -m experiments.warpcraft.stage --help`.

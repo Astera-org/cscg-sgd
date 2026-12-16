@@ -119,7 +119,7 @@ def evaluate(dataset, perception, fit, phase, method, output):
             current = msgspec.structs.replace(dynamics, noise_seed=_trial_engine_noise_seed(dynamics, trial))
             rollout = simulate_online(factory, level, trial, planner, current, record_frames=False,
                                       noise_rngs=_trial_noise_rngs(eval_config, trial), max_actions=500,
-                                      navigation_control_mode='discrete', v_fwd_noise_std=eval_config.v_fwd_noise_std,
+                                      v_fwd_noise_std=eval_config.v_fwd_noise_std,
                                       v_turn_noise_std=eval_config.v_turn_noise_std)
             result = asdict(score_trial(trial, rollout, dynamics))
             result.update(stopped=rollout.stopped, min_distance_m=float(rollout.min_distance_m),

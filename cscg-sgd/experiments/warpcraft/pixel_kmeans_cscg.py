@@ -1,3 +1,5 @@
+"""Encode camera views, update clone beliefs and plan actions toward a goal image."""
+
 from __future__ import annotations
 
 import json
@@ -17,7 +19,7 @@ from .simulate import STOP, ObsPacket
 
 @dataclass(frozen=True, eq=False)
 class CscgModel:
-    """A trained CSCG plus the per-latent-state pose maps the navigator needs."""
+    """Transition probabilities, clone counts, visual centroids and estimated state usage."""
 
     transition_matrix: np.ndarray
     """Action-conditional transition counts/probs, shape (n_actions, S, S)."""
@@ -25,66 +27,31 @@ class CscgModel:
     """Clones per emission, int array of shape (K,); S == n_clones.sum()."""
     centroids: np.ndarray
     """K-Means centroids mapping FPVs to emissions, shape (K, D)."""
-    mean_xy: np.ndarray
-    """Mean (x, y) of each latent state, shape (S, 2); NaN for unvisited states."""
-    mean_yaw: np.ndarray
-    """Circular-mean yaw of each latent state, shape (S,); NaN for unvisited."""
     state_counts: np.ndarray
-    """Timesteps decoded to each latent state, int shape (S,)."""
+    """Rounded state usage estimated from the training walks."""
 
 
 @dataclass(frozen=True)
 class NavConfig:
-    """Planning/closed-loop tunables for the CSCG navigator — the online
-    `CscgNavigationController` and the `run_navigation` batch driver (in `convenience`).
-    No rendering knobs."""
+    """Number of voting clones and inverse temperature for soft image evidence."""
 
-    n_plans: int
-    """Number of independent navigation runs (each a fresh random spawn)."""
-    n_legs: int
-    """Goal-directed legs per run (each picks a new goal from the believed clone)."""
-    localize_steps: int
-    """Random-walk steps used to localize the belief before the first leg."""
-    edge_min_prob: float
-    """Transitions below this probability are not planning edges."""
-    max_plan_steps: int
-    """Goals must be within this many plan hops of the believed start clone."""
-    max_leg_steps: int
-    """Hard cap on executed actions per leg before giving up."""
-    random_action_eps: float
-    """Probability of overriding the planned action with a random one (anti-stuck)."""
-    frames_per_step: int = 1
-    """Intermediate frames recorded per control step (smoothing only)."""
-    popcode_k: int = 1
-    """Active clones that vote on the action; 1 == single MAP clone."""
-    soft_beta: float | None = None
-    """If set, localize with soft K-Means evidence at this inverse temperature;
-    None uses hard nearest-centroid evidence."""
+    popcode_k: int
+    soft_beta: float
 
 
 @dataclass(frozen=True, eq=False)
 class NavigationDecision:
-    """One benchmark-style policy decision from the current belief."""
+    """Action and stopping decision based on the current belief."""
 
     action: int | None
     """Action to execute, or None when the goal is reached/unreachable."""
-    current: int
-    """Current MAP clone."""
-    goal: int
-    """Goal clone."""
     reached: bool
-    """True when the current MAP clone is the goal clone."""
-    status: str
-    """Human-readable decision status."""
-    route: np.ndarray
-    """Believed route from a voting clone to the goal."""
-    voters: list[int]
-    """Voting clones ordered by belief mass."""
+    """Whether the belief satisfies the stopping criteria."""
 
 
 @dataclass(frozen=True)
 class CscgNavModelConfig:
-    """Pose-free quickstart-style CSCG-SGD-SE config for the online entry."""
+    """Model settings stored with the planner, including training parameters."""
 
     n_clusters: int = 256
     kmeans_iters: int = 300
@@ -100,14 +67,9 @@ class CscgNavModelConfig:
     cscg_soft_active_threshold: float = 1e-3
     cscg_verbose_every: int = 50
     kmeans_subsample: int = 512_000
-    """K-means is fit on a uniform sample of at most this many frames; the centroids
-    converge well below the full count, so this caps the one resident (sample, D)
-    embedding instead of materializing the whole walk."""
     embed_chunk: int = 262_144
     """Frames embedded per device call when assigning/soft-assigning the full walk."""
     decode_num_splits: int | None = None
-    """Viterbi segment count; ``None`` derives it from the walk structure (one
-    independent segment per walk), which is exact and memory-bounded at scale."""
     edge_min_prob: float = 0.05
     max_plan_steps: int = 100
     max_leg_steps: int = 100
@@ -118,55 +80,35 @@ class CscgNavModelConfig:
 
 
 class CscgNavigationModel:
-    """Trainable online planner that adapts train.ken navigation to eval.ken."""
+    """Load the fitted transition model and prepare its navigation settings."""
 
     def __init__(self, config: CscgNavModelConfig | None = None) -> None:
         self.config = config or CscgNavModelConfig()
         self._model: CscgModel | None = None
-        self._controller: object | None = None
-        self._emission_to_state: np.ndarray | None = None
-        self._goal: int | None = None
         self._last_action: int | None = None
 
     def _nav_config(self) -> NavConfig:
         return NavConfig(
-            n_plans=1,
-            n_legs=1,
-            localize_steps=0,
-            edge_min_prob=self.config.edge_min_prob,
-            max_plan_steps=self.config.max_plan_steps,
-            max_leg_steps=self.config.max_leg_steps,
-            random_action_eps=self.config.random_action_eps,
             popcode_k=self.config.popcode_k,
             soft_beta=self.config.soft_beta,
         )
 
     def _require_model(self) -> CscgModel:
         if self._model is None:
-            raise RuntimeError("CscgNavigationModel.fit must be called before reset/act.")
+            raise RuntimeError("Load the fitted model before navigation.")
         return self._model
 
     def load(self, path: str | Path) -> None:
-        """Populate this instance in place from a :meth:`save` checkpoint (no training).
-
-        Also restores the saved config (the trained hyperparameters are authoritative), and
-        clears the per-trial controller/goal so the next :meth:`reset` rebuilds them.
-        """
+        """Load the model arrays written by build_planner and clear the previous action."""
         with np.load(path, allow_pickle=False) as archive:
             self.config = CscgNavModelConfig(**json.loads(str(archive["config_json"])))
             n_clones = np.asarray(archive["n_clones"], dtype=np.int32)
-            n_states = int(n_clones.sum())
             self._model = CscgModel(
                 transition_matrix=np.asarray(archive["transition_matrix"]),
                 n_clones=n_clones,
                 centroids=np.asarray(archive["centroids"]),
-                mean_xy=np.full((n_states, 2), np.nan, dtype=np.float64),
-                mean_yaw=np.full((n_states,), np.nan, dtype=np.float64),
                 state_counts=np.asarray(archive["state_counts"], dtype=np.int64),
             )
-            self._emission_to_state = np.asarray(archive["emission_to_state"], dtype=np.int64)
-        self._controller = None
-        self._goal = None
         self._last_action = None
 
 
@@ -385,7 +327,7 @@ def _plan_summary(
     stop_mask: jax.Array,
     *,
     popcode_k: int,
-) -> tuple[jax.Array, jax.Array, jax.Array, jax.Array, jax.Array]:
+) -> tuple[jax.Array, jax.Array, jax.Array]:
     masked = jnp.where(reachable, alpha, -jnp.inf)
     voters = jnp.argsort(masked, stable=False)[::-1][:popcode_k]
     voter_weights = jnp.where(reachable[voters], alpha[voters], 0.0)
@@ -395,11 +337,9 @@ def _plan_summary(
     )
     action_scores = action_values[:, voters] @ voter_weights
     return (
-        jnp.argmax(alpha),
         jnp.where(goal_mask, alpha, 0.0).sum(),
         jnp.where(stop_mask, alpha, 0.0).sum(),
         action_scores,
-        voters,
     )
 
 
@@ -580,20 +520,6 @@ def _complete_observation_support(support: np.ndarray) -> None:
         pair[~observed_rows] = observed_destinations
 
 
-def _representative_by_usage(
-    usage: np.ndarray,
-    n_clones: np.ndarray,
-) -> np.ndarray:
-    starts = np.concatenate(([0], np.cumsum(n_clones, dtype=np.int64)))
-    width = int(n_clones.max())
-    offsets = np.arange(width, dtype=np.int64)
-    indices = starts[:-1, None] + offsets[None, :]
-    valid = offsets[None, :] < n_clones[:, None]
-    safe_indices = np.minimum(indices, len(usage) - 1)
-    scores = np.where(valid, usage[safe_indices], -np.inf)
-    return starts[:-1] + np.argmax(scores, axis=1)
-
-
 def _supported_goal_clones(
     model: CscgModel,
     emission: int,
@@ -618,40 +544,19 @@ def _supported_goal_clones(
     return supported
 
 
-@dataclass(frozen=True)
-class ShrinkConfig:
-    steps: int
-    learning_rate: float
-    usage_reg: float
-
-
 class PixelKmeansCscgModel(CscgNavigationModel):
     def __init__(
         self,
         config: CscgNavModelConfig,
         *,
-        clone_total_budget: int,
-        evidence_top_k: int,
         goal_min_count: int,
         goal_min_fraction_of_max: float,
         goal_stop_mass: float,
-        shrink: ShrinkConfig,
-        usage_frames_per_walk: int,
     ) -> None:
         super().__init__(config)
-        self.clone_total_budget = int(clone_total_budget)
-        self.evidence_top_k = int(evidence_top_k)
         self.goal_min_count = int(goal_min_count)
         self.goal_min_fraction_of_max = float(goal_min_fraction_of_max)
         self.goal_stop_mass = float(goal_stop_mass)
-        self.shrink = shrink
-        self.usage_frames_per_walk = int(usage_frames_per_walk)
-        if shrink.steps < 0:
-            raise ValueError("shrink_steps must be nonnegative")
-        if shrink.learning_rate <= 0.0 or shrink.usage_reg < 0.0:
-            raise ValueError("invalid shrink learning rate or regularization")
-        if self.usage_frames_per_walk < 2:
-            raise ValueError("usage_frames_per_walk must be at least two")
 
 
 class DeviceController:
@@ -681,7 +586,7 @@ class DeviceController:
             raise ValueError("invalid value-iteration parameters")
         if not 0.0 <= stop_mass <= strong_stop_mass <= 1.0:
             raise ValueError("invalid goal belief thresholds")
-        if cfg.soft_beta is None:
+        if cfg.soft_beta is None or cfg.soft_beta <= 0:
             raise ValueError("soft evidence requires a positive beta")
 
         with jax.enable_x64():
@@ -863,45 +768,19 @@ class DeviceController:
                 self._stop_mask_device,
                 popcode_k=self.cfg.popcode_k,
             )
-        current_id = int(np.asarray(summary[0]))
-        goal_value = float(np.asarray(summary[1]))
-        evidence_value = float(np.asarray(summary[2]))
-        score_values = np.asarray(summary[3], dtype=np.float64)
-        voters = np.asarray(summary[4], dtype=np.int64)
+        goal_value = float(np.asarray(summary[0]))
+        evidence_value = float(np.asarray(summary[1]))
+        score_values = np.asarray(summary[2], dtype=np.float64)
 
         if goal_value >= self.stop_mass and (
             goal_value >= self.strong_stop_mass or evidence_value >= self.evidence_stop_mass
         ):
-            return NavigationDecision(
-                None,
-                current_id,
-                self._goal,
-                True,
-                "goal context and evidence belief masses reached thresholds",
-                np.asarray([current_id], dtype=np.int64),
-                [current_id],
-            )
+            return NavigationDecision(None, reached=True)
         if not bool(np.asarray(jnp.any(self._reachable_device))):
-            return NavigationDecision(
-                None,
-                current_id,
-                self._goal,
-                False,
-                "goal set is unreachable on the planning graph",
-                np.empty(0, dtype=np.int64),
-                [],
-            )
+            return NavigationDecision(None, reached=False)
         peak = float(score_values.max())
         if peak <= 0.0:
-            return NavigationDecision(
-                None,
-                current_id,
-                self._goal,
-                False,
-                "goal set has zero discounted reachability",
-                np.empty(0, dtype=np.int64),
-                [],
-            )
+            return NavigationDecision(None, reached=False)
         candidates = np.flatnonzero(
             np.isclose(
                 score_values,
@@ -911,15 +790,7 @@ class DeviceController:
             )
         )
         action = int(np.asarray(self._rng.choice(candidates)))
-        return NavigationDecision(
-            action,
-            current_id,
-            self._goal,
-            False,
-            "belief-weighted structural-cost reachability values",
-            np.empty(0, dtype=np.int64),
-            [int(value) for value in voters],
-        )
+        return NavigationDecision(action, reached=False)
 
 
 def _transition_supported_goals(
@@ -1063,8 +934,6 @@ class PixelKmeansPlanner:
             self.low_support_evidence_stop_mass if max_support <= self.low_support_count else self.evidence_stop_mass
         )
         controller.reset_goal_set(goals, stop_states=stop_states, evidence_stop_mass=evidence_stop_mass)
-        self.planner._controller = None
-        self.planner._goal = int(goals[0])
         self.planner._last_action = None
 
     def act(self, packet: ObsPacket) -> int:
@@ -1087,17 +956,16 @@ def build_model_factory(
 ) -> Any:
     del run, train
     params = dict(model_params)
-    required_budget = params.pop("clone_total_budget", None)
-    if required_budget is None:
-        raise ValueError("model.clone_total_budget is required")
-    clone_total_budget = int(required_budget)
-    evidence_top_k = int(params.pop("evidence_top_k", 8))
-    shrink = ShrinkConfig(
-        steps=int(params.pop("shrink_steps", 100)),
-        learning_rate=float(params.pop("shrink_learning_rate", 0.1)),
-        usage_reg=float(params.pop("shrink_usage_reg", 0.1)),
-    )
-    usage_frames_per_walk = int(params.pop("usage_frames_per_walk", 128))
+    # These settings belong to perception, fitting and usage calibration.
+    for key in (
+        "clone_total_budget",
+        "evidence_top_k",
+        "shrink_steps",
+        "shrink_learning_rate",
+        "shrink_usage_reg",
+        "usage_frames_per_walk",
+    ):
+        params.pop(key, None)
     goal_min_count = int(params.pop("goal_min_count", 10))
     goal_min_fraction = float(params.pop("goal_min_fraction_of_max", 0.25))
     goal_stop_mass = float(params.pop("goal_stop_mass", 0.02))
@@ -1115,18 +983,14 @@ def build_model_factory(
         config = CscgNavModelConfig(**params)
     except TypeError as exc:
         valid = ", ".join(field.name for field in fields(CscgNavModelConfig))
-        raise ValueError(f"invalid CSCG parameters ({exc}); stock keys: {valid}") from exc
+        raise ValueError(f"invalid CSCG parameters ({exc}); accepted keys: {valid}") from exc
 
     def factory(_dynamics: Any) -> PixelKmeansPlanner:
         planner = PixelKmeansCscgModel(
             config,
-            clone_total_budget=clone_total_budget,
-            evidence_top_k=evidence_top_k,
             goal_min_count=goal_min_count,
             goal_min_fraction_of_max=goal_min_fraction,
             goal_stop_mass=goal_stop_mass,
-            shrink=shrink,
-            usage_frames_per_walk=usage_frames_per_walk,
         )
         return PixelKmeansPlanner(
             planner,

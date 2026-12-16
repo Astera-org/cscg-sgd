@@ -1,4 +1,4 @@
-"""Short CPU checks of the paper's real experiment paths."""
+"""Short checks of the paper's real experiment paths."""
 import argparse
 import json
 import os
@@ -260,7 +260,15 @@ def check():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("group", choices=["small", "toy", "warpcraft", "warpcraft-gpu", "all"], default="all", nargs="?")
     args = parser.parse_args()
-    os.environ["JAX_PLATFORMS"] = "cpu"
+    if args.group == "warpcraft-gpu":
+        os.environ["JAX_PLATFORMS"] = "cuda"
+        os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
+        import jax
+
+        if jax.default_backend() != "gpu":
+            raise RuntimeError("warpcraft-gpu requires JAX with CUDA support.")
+    else:
+        os.environ["JAX_PLATFORMS"] = "cpu"
     if args.group == "warpcraft":
         # This group requires the optional engine, so keep it out of the default suite.
         sys.path.insert(0, str(BENCH))

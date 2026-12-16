@@ -36,7 +36,6 @@ def recorded_dynamics(configuration):
 
 def collect(output, env_id, seed):
     from .collect import collect_training_data
-    from .env_adapter import MazeEnv
     from .eval_data import build_eval_data
     from .levels import MazeLevel, bank_path, load_benchmark_level
     output = Path(output)
@@ -47,9 +46,6 @@ def collect(output, env_id, seed):
     save_arrays(output / 'geometry.npz', grid=level.grid, grid_origin=np.asarray(level.grid_origin),
                 cell_scale=np.asarray(level.cell_scale), floor_z=np.asarray(level.floor_z),
                 target_cells=np.asarray(level.target_cells), spawn_cell=np.asarray(level.spawn_cell))
-
-    def factory(lvl, dyn):
-        return MazeEnv.from_level(lvl, config=dyn, bank_path=str(bank_path(env_id)), env_id=env_id)
 
     splits = {'train': train} | {split: msgspec.structs.replace(train, seed=seed + offset, n_walks=walks,
                                                                  steps_per_walk=512)
@@ -62,7 +58,7 @@ def collect(output, env_id, seed):
         save_arrays(output / f'{split}_observations.npz', **{k: v for k, v in arrays.items() if v is not None})
         save_arrays(output / f'{split}_truth.npz', poses=data.poses)
         if split == 'train':
-            for trial in build_eval_data(factory, level, evaluation, dynamics, env_id=env_id, training=data):
+            for trial in build_eval_data(level, evaluation, env_id=env_id, training=data):
                 record = asdict(trial)
                 pictures = {k: record.pop(k) for k in ('start_obs', 'goal_obs', 'start_pose', 'goal_pose')}
                 save_arrays(output / 'tasks' / f'{trial.trial_id:03d}.npz', **pictures)

@@ -1,3 +1,5 @@
+"""Discrete action IDs, their physical controls and the uniform walk policy."""
+
 from __future__ import annotations
 
 import math
@@ -12,11 +14,9 @@ TURN_LEFT = 1
 
 TURN_RIGHT = 2
 
-NO_DISCRETE_ACTION = -1
-
 
 @dataclass(frozen=True)
-class ContinuousControl:
+class Control:
     """One planned command: forward displacement and yaw delta in physical units."""
 
     v_forward: float
@@ -32,8 +32,6 @@ class ContinuousControl:
 
 
 PolicyFn = Callable[[np.ndarray, np.random.Generator], int]
-
-PolicyFactory = Callable[[], PolicyFn]
 
 
 def uniform_random_walk() -> PolicyFn:

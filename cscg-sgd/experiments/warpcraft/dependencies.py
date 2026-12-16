@@ -1,6 +1,5 @@
 """Optional runtime components for fresh WarpCraft navigation runs."""
 from importlib import import_module
-import os
 
 
 def require_warpcraft():
@@ -15,15 +14,5 @@ def require_warpcraft():
 
 
 def visual_adapter():
-    """Use the paper adapter unless an external adapter is requested."""
-    name = os.environ.get("WARPCRAFT_VISUAL_ADAPTER")
-    if name:
-        try:
-            module = import_module(name)
-        except (ImportError, OSError) as error:
-            raise SystemExit(f"Could not load WARPCRAFT_VISUAL_ADAPTER: {error}") from None
-        if all(callable(getattr(module, f, None)) for f in ("perceive", "build_planner")):
-            return module
-        raise SystemExit(f"{name} must provide perceive and build_planner")
     from . import adapter
     return adapter

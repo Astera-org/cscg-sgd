@@ -1,3 +1,5 @@
+"""Cluster image embeddings using k-means++ initialization and Lloyd updates."""
+
 from __future__ import annotations
 
 import warnings
@@ -10,7 +12,7 @@ import numpy as np
 
 _PREC = jax.lax.Precision.HIGHEST
 
-_SHARD_MEM_FRACTION = 0.25  # shard once embeddings exceed this fraction of one device's memory; the
+_SHARD_MEM_FRACTION = 0.25  # Split rows when embeddings exceed this fraction of device memory.
 
 _SHARD_MIN_BYTES = 6 * 1000**3  # fallback when device memory is unknown: ~6 GB fits a typical GPU.
 
@@ -33,9 +35,7 @@ def _gpu_count() -> int:
 
 
 def _should_shard(embeddings: np.ndarray | jax.Array) -> bool:
-    """Row-shard only when it pays AND is needed: more than one GPU, and embeddings too big to fit one
-    comfortably. The cutoff tracks the device's real memory when reported (so a 4M-point input at high FOV
-    resolution shards on a small GPU), falling back to a fixed byte threshold when memory is unknown."""
+    """Split embeddings across GPUs when they exceed the per-device memory budget."""
     if _gpu_count() <= 1:
         return False
     limit = _device_memory_bytes()
@@ -93,7 +93,7 @@ class KMeansResult:
     n_iter: int
     """Number of Lloyd iterations actually run (<= the max_iters budget)."""
     converged: bool
-    """True if assignments stopped changing before the iteration budget ran out."""
+    """Whether assignments stabilized or relative centroid movement met the tolerance."""
 
 
 @jax.jit
@@ -174,15 +174,7 @@ def _lloyd_loop(
     rng: np.random.Generator,
     reseed_fetch: Callable[[np.ndarray], np.ndarray],
 ) -> KMeansResult:
-    """Shared Lloyd loop for the host- and device-entry k-means front ends.
-
-    ``emb_j`` is the (possibly row-sharded) embeddings on device; ``cent_j`` the
-    replicated initial centroids. ``reseed_fetch(idx)`` returns the embedding rows at
-    ``idx`` (a host slice for :func:`kmeans`, a device slice for :func:`kmeans_device`)
-    to reseed empty clusters. The jit kernels and host control flow are identical
-    regardless of where the caller's input lived, so the two front ends return
-    bit-identical results for the same rng and input values.
-    """
+    """Update centroids until convergence and reseed empty clusters from embedding rows."""
     prev: np.ndarray | None = None
     inertia_trace: list[float] = []
     converged = False
@@ -226,23 +218,7 @@ def kmeans_device(
     seed_sample: int = 50_000,
     rng: np.random.Generator,
 ) -> KMeansResult:
-    """Device-resident twin of :func:`kmeans`: the ``(n, d)`` embeddings stay on the GPU.
-
-    Numerically identical to :func:`kmeans` — same k-means++ seeding, same jit Lloyd
-    kernels, same reseed draws — it just never materializes the full corpus on the host.
-    Only the ``<= seed_sample`` k-means++ seed rows (plus per-iteration labels and any
-    empty-cluster reseed rows) touch the host; the full embeddings, *including the
-    row-shard pad across GPUs*, are prepared with on-device ops. Returns bit-identical
-    results to :func:`kmeans` for the same rng and input values.
-
-    Use when the embeddings were produced on the GPU (e.g. a fused collect-and-embed
-    pass) to skip the device->host->device round trip of the whole corpus.
-
-    Args:
-        embeddings: Points to cluster, a JAX array of shape (n, d) already on device.
-        k: Number of clusters; must satisfy 1 <= k <= n.
-        max_iters, tol, seed_sample, rng: as in :func:`kmeans`.
-    """
+    """Cluster device embeddings, drawing at most seed_sample rows for initialization."""
     n = int(embeddings.shape[0])
     if not 1 <= k <= n:
         raise ValueError(f"k must satisfy 1 <= k <= n, got k={k}, n={n}.")
@@ -252,8 +228,7 @@ def kmeans_device(
     seed_emb = np.asarray(embeddings[jnp.asarray(seed_idx)])
     centroids0 = _kmeans_pp_init(seed_emb, k, rng)
     if _should_shard(embeddings):
-        # Pad rows up to a multiple of n_dev and row-shard — all on device, so the
-        # corpus never round-trips to host (the refinement over a host np.concatenate pad).
+        # Pad rows so each device receives the same number of embeddings.
         row, rep = _row_rep_shardings()
         pad = (-n) % jax.device_count()
         emb_pad = jnp.concatenate([embeddings, embeddings[:pad]], axis=0) if pad else embeddings

@@ -1,3 +1,5 @@
+"""Apply noisy turns and set the movement intent for one engine step."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -5,10 +7,10 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 import warp as wp
+
 from warpcraft.engine.contracts import RenderDirtyState
 from warpcraft.engine.movement_kernels import (
     NOISE_CHANNEL_CAMERA,
-    NOISE_CHANNEL_MOVE,
     control_noise_factor,
 )
 
@@ -25,13 +27,7 @@ def _realize_command_kernel(
     move_intent: wp.array2d(dtype=wp.float32),
     episode_action: wp.array2d(dtype=wp.int32),
     render_dirty: wp.array(dtype=wp.int32),
-    move_factor_out: wp.array(dtype=wp.float32),
     command_yaw_out: wp.array(dtype=wp.float32),
-    native_steps: int,
-    configure_intent: int,
-    move_noise_enabled: int,
-    move_noise_min: float,
-    move_noise_max: float,
     camera_noise_enabled: int,
     camera_noise_min: float,
     camera_noise_max: float,
@@ -41,17 +37,6 @@ def _realize_command_kernel(
 ):
     world = wp.tid()
     logical_step = step_count[world] + 1
-
-    move_factor = float(1.0)
-    if move_noise_enabled != 0:
-        move_factor = control_noise_factor(
-            noise_identity[world],
-            logical_step,
-            NOISE_CHANNEL_MOVE,
-            noise_seed,
-            move_noise_min,
-            move_noise_max,
-        )
 
     turn_factor = float(1.0)
     if camera_noise_enabled != 0:
@@ -74,23 +59,13 @@ def _realize_command_kernel(
     yaw = wp.float64(player_yaw[world]) + realized_turn
     wrapped_yaw = wp.atan2(wp.sin(yaw), wp.cos(yaw))
     player_yaw[world] = wp.float32(wrapped_yaw)
-    move_factor_out[world] = move_factor
     command_yaw_out[world] = wp.float32(wrapped_yaw)
-    if configure_intent != 0:
-        move_intent[world, 0] = wp.float32(nominal_controls[world, 0] / wp.float64(native_steps))
-        move_intent[world, 1] = 0.0
-        episode_action[world, 0] = 0
-        episode_action[world, 1] = 0
-        episode_action[world, 2] = 0
-        render_dirty[world] = int(RenderDirtyState.VISUALS_INVALIDATED)
-
-
-@wp.kernel
-def _hold_logical_step_kernel(
-    step_count: wp.array(dtype=wp.int32),
-):
-    world = wp.tid()
-    step_count[world] = step_count[world] - 1
+    move_intent[world, 0] = wp.float32(nominal_controls[world, 0])
+    move_intent[world, 1] = 0.0
+    episode_action[world, 0] = 0
+    episode_action[world, 1] = 0
+    episode_action[world, 2] = 0
+    render_dirty[world] = int(RenderDirtyState.VISUALS_INVALIDATED)
 
 
 @wp.kernel
@@ -107,10 +82,9 @@ def realize_command(
     controls: npt.NDArray[np.float32] | npt.NDArray[np.float64],
     config: DynamicsConfig,
     *,
-    native_steps: int | None,
     device_controls: Any | None = None,
-) -> tuple[Any, Any]:
-    """Launch one noisy turn and return device move-factor/command-yaw tensors."""
+) -> Any:
+    """Return the heading used to measure forward displacement."""
     import torch
 
     values = np.asarray(controls)
@@ -127,15 +101,11 @@ def realize_command(
         if tuple(nominal_controls.shape) != (world_count, 2):
             raise ValueError(f"device_controls must have shape ({world_count}, 2), got {tuple(nominal_controls.shape)}")
 
-    workspace = getattr(env, "_warpcraft_command_workspace", None)
-    if workspace is None or int(workspace[0].numel()) < world_count:
-        workspace = (
-            torch.empty(world_count, dtype=torch.float32, device=device),
-            torch.empty(world_count, dtype=torch.float32, device=device),
-        )
-        setattr(env, "_warpcraft_command_workspace", workspace)
-    move_factor = workspace[0][0:world_count]
-    command_yaw = workspace[1][0:world_count]
+    command_yaw = getattr(env, "_warpcraft_command_workspace", None)
+    if command_yaw is None or int(command_yaw.numel()) < world_count:
+        command_yaw = torch.empty(world_count, dtype=torch.float32, device=device)
+        setattr(env, "_warpcraft_command_workspace", command_yaw)
+    command_yaw = command_yaw[:world_count]
     wp.launch(
         _realize_command_kernel,
         dim=world_count,
@@ -148,13 +118,7 @@ def realize_command(
             wp.from_torch(env.player.move_intent, dtype=wp.float32),
             wp.from_torch(env.episode.action, dtype=wp.int32),
             wp.from_torch(env.episode.render_dirty, dtype=wp.int32),
-            wp.from_torch(move_factor, dtype=wp.float32),
             wp.from_torch(command_yaw, dtype=wp.float32),
-            1 if native_steps is None else native_steps,
-            int(native_steps is not None),
-            int(config.move_noise_enabled),
-            float(config.move_noise_min),
-            float(config.move_noise_max),
             int(config.camera_noise_enabled),
             float(config.camera_noise_min),
             float(config.camera_noise_max),
@@ -164,17 +128,7 @@ def realize_command(
         ],
         device=env.device,
     )
-    return move_factor, command_yaw
-
-
-def hold_logical_step(env: Any, world_count: int) -> None:
-    """Keep internal native pieces on the current logical noise/episode tick."""
-    wp.launch(
-        _hold_logical_step_kernel,
-        dim=world_count,
-        inputs=[wp.from_torch(env.player.step_count, dtype=wp.int32)],
-        device=env.device,
-    )
+    return command_yaw
 
 
 def clear_move_intent(env: Any, world_count: int) -> None:

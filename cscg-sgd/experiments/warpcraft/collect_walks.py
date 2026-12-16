@@ -1,3 +1,5 @@
+"""Draw starts and discrete actions before distributing walks across GPUs."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -29,19 +31,12 @@ class WalkPlan:
         control_matrix: Issued nominal controls ``[forward displacement, yaw delta
             radians]``, shape
             ``(n_walks, steps_per_walk, 2)``, dtype float32.
-        fallback_actions: Turn issued instead of a planned FORWARD that would touch
-            a wall, same shape as ``action_matrix``; ``None`` for policies that
-            ignore the pose.
-        fallback_controls: Nominal controls of ``fallback_actions``, same shape as
-            ``control_matrix``; ``None`` exactly when ``fallback_actions`` is.
     """
 
     start_cells: tuple[Cell, ...]
     start_yaws: npt.NDArray[np.float32]
     action_matrix: npt.NDArray[np.int32]
     control_matrix: npt.NDArray[np.float32]
-    fallback_actions: npt.NDArray[np.int32] | None = None
-    fallback_controls: npt.NDArray[np.float32] | None = None
 
 
 def _nominal_controls(
@@ -66,34 +61,7 @@ def precompute_walks(
     *,
     dynamics: DynamicsConfig | None = None,
 ) -> WalkPlan:
-    """Precompute all walk plans deterministically on CPU.
-
-    Derives ``(start_cell, start_yaw, action_matrix, control_matrix)`` for each walk
-    from a child seed spawned by
-    ``numpy.random.SeedSequence(train.seed).spawn(train.n_walks)``. The per-walk plan
-    depends only on its own child seed, so any contiguous shard of walks produces
-    byte-identical rows — splitting across GPUs is safe. Configured yaw choices or
-    ranges reuse the legacy continuous-yaw draw as a unit-interval quantile,
-    preserving the seeded action stream.
-
-    Both collection modes retain categorical actions and materialize one-axis
-    physical controls. Discrete collection maps categories to the fixed dynamics
-    magnitudes. Continuous collection first generates the same full categorical
-    stream, then samples forward and turn magnitudes from the train ranges. Sampling
-    magnitudes after categories keeps action ids identical when switching modes.
-
-    Args:
-        level: Maze level from which navigable cells are drawn.
-        train: Collection config (``n_walks``, ``steps_per_walk``, ``policy``, ``seed``).
-        dynamics: Physical magnitudes for discrete controls. ``None`` uses the
-            default :class:`DynamicsConfig` for compatibility with existing callers.
-
-    Returns:
-        A :class:`WalkPlan` with starts, categorical actions, and nominal controls.
-
-    Raises:
-        ValueError: If ``train.policy`` is unknown.
-    """
+    """Use one child seed per walk so GPU partitioning cannot change the plan."""
     if train.policy != "uniform_random_walk":
         raise ValueError("The study requires uniform_random_walk.")
     factory = uniform_random_walk
@@ -105,10 +73,8 @@ def precompute_walks(
     start_cells_list: list[Cell] = []
     start_yaws_list: list[float] = []
     effective_dynamics = dynamics if dynamics is not None else DynamicsConfig()
-    discrete_controls = (
-        tuple(discrete_control(action, effective_dynamics) for action in (FORWARD, TURN_LEFT, TURN_RIGHT))
-        if train.control_mode == "discrete"
-        else None
+    discrete_controls = tuple(
+        discrete_control(action, effective_dynamics) for action in (FORWARD, TURN_LEFT, TURN_RIGHT)
     )
 
     # Pre-allocate action/control matrices; fill row by row.
@@ -124,8 +90,7 @@ def precompute_walks(
         cell_idx = int(rng.integers(n_cells))
         start_cells_list.append(cells[cell_idx])
         sampled_start_yaw = float(rng.uniform(-pi, pi))
-        # Reuse the legacy continuous-yaw draw rather than consuming another random
-        # number. This changes only the physical heading, not the actions that follow.
+        # Reuse this draw for the heading so the action stream stays aligned.
         if train.start_yaws_deg is not None:
             unit = (sampled_start_yaw + pi) / (2.0 * pi)
             index = min(int(unit * len(train.start_yaws_deg)), len(train.start_yaws_deg) - 1)
@@ -145,30 +110,8 @@ def precompute_walks(
                 raise ValueError(f"Policy returned unknown discrete action id {action_id!r}.")
             action_matrix[i, step] = action_id
 
-        if train.control_mode == "continuous":
-            assert train.forward_distance_range is not None
-            assert train.turn_magnitude_range_deg is not None
-            forward_low, forward_high = train.forward_distance_range
-            turn_low_deg, turn_high_deg = train.turn_magnitude_range_deg
-            # Draw both magnitude streams unconditionally after the complete action
-            # stream. Mode changes therefore cannot perturb categorical actions, and
-            # action-category changes cannot shift later magnitudes.
-            forward_magnitudes = rng.uniform(
-                forward_low,
-                forward_high,
-                size=train.steps_per_walk,
-            )
-            turn_magnitudes = np.deg2rad(
-                rng.uniform(
-                    turn_low_deg,
-                    turn_high_deg,
-                    size=train.steps_per_walk,
-                )
-            )
-        else:
-            assert discrete_controls is not None
-            forward_magnitudes = np.full(train.steps_per_walk, discrete_controls[FORWARD].v_forward)
-            turn_magnitudes = np.full(train.steps_per_walk, discrete_controls[TURN_RIGHT].v_turn)
+        forward_magnitudes = np.full(train.steps_per_walk, discrete_controls[FORWARD].v_forward)
+        turn_magnitudes = np.full(train.steps_per_walk, discrete_controls[TURN_RIGHT].v_turn)
 
         control_matrix[i] = _nominal_controls(action_matrix[i], forward_magnitudes, turn_magnitudes)
 

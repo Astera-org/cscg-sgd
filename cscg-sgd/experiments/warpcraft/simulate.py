@@ -1,3 +1,5 @@
+"""Run discrete navigation trials and score the recorded path against the goal view."""
+
 from __future__ import annotations
 
 import hashlib
@@ -9,9 +11,8 @@ from typing import Callable, Protocol, TypeVar, cast, runtime_checkable
 import numpy as np
 import numpy.typing as npt
 
-from .actions import NO_DISCRETE_ACTION, ContinuousControl
-from .config import ControlMode, DynamicsConfig, EvalDataConfig
-from .env_adapter import ContinuousStepTrace, MazeEnvLike, discrete_control
+from .config import DynamicsConfig, EvalDataConfig
+from .env_adapter import MazeEnvLike, StepTrace
 from .eval_data import EvalPrompt, EvalTrial
 from .levels import BenchmarkLevel, position_delta, position_distance
 
@@ -30,16 +31,12 @@ class ObsPacket:
 
     ``v_fwd`` / ``v_turn`` are the realized odometry (forward metres, yaw radians)
     produced by the *previous* action, both zero on the first step.
-
-    The study leaves the optional collision observations unset.
     """
 
     rgb: npt.NDArray[np.uint8]  # (H, W, 3) first-person view at the current step
     v_fwd: float
     v_turn: float
     t: int
-    bumped: bool | None = None
-    whiskers: npt.NDArray[np.float32] | None = None  # (3,) ahead, left, right; world units
 
 
 @runtime_checkable
@@ -53,9 +50,9 @@ class OnlinePlanner(Protocol):
 
 @dataclass(frozen=True)
 class TrialRollout:
-    """The recorded outcome of executing one answer in the environment."""
+    """Actions, poses and scores recorded during a navigation trial."""
 
-    mode: str  # "offline" or "online"
+    mode: str
     actions: np.ndarray  # (n,) int32, the actions actually executed
     pose_path: np.ndarray  # (n+1, 4) float32 [x, y, z, yaw], including the start pose
     final_pose: np.ndarray  # (4,) float32
@@ -75,61 +72,16 @@ class WarpCraftTrialRollout(TrialRollout):
     """WarpCraft rollout with a native-boundary path reserved for schematics."""
 
     topdown_pose_path: npt.NDArray[np.float32]
-    # (n+1, H, W, 3) uint8 follow-camera frames for visual inspection only, else None.
-
-
-class ContinuousOnlinePlanner(Protocol):
-    """Online planner variant that may issue physical continuous controls."""
-
-    def reset(self, prompt: EvalPrompt) -> None: ...
-
-    def act(self, packet: ObsPacket) -> int | ContinuousControl: ...
 
 
 class _Indexable(Protocol):
     def __index__(self) -> int: ...
 
 
-def _navigation_control(
-    action: object,
-    mode: ControlMode,
-    dynamics: DynamicsConfig,
-) -> tuple[ContinuousControl, int]:
-    """Adapt one planner output to the shared physical controller.
-
-    The returned integer is the value retained in :class:`TrialRollout.actions`.
-    Discrete planners keep their categorical id; an arbitrary continuous command
-    has no honest categorical equivalent and therefore retains the existing
-    ``NO_DISCRETE_ACTION`` sentinel.
-    """
-    if mode == "continuous":
-        if not isinstance(action, ContinuousControl):
-            raise ValueError(
-                "run.navigation_control_mode='continuous' requires the planner to return ContinuousControl or STOP."
-            )
-        return action, NO_DISCRETE_ACTION
-    if mode != "discrete":
-        raise ValueError(f"navigation_control_mode must be 'discrete' or 'continuous', got {mode!r}.")
-    if isinstance(action, ContinuousControl):
-        raise ValueError(
-            "run.navigation_control_mode='discrete' requires a categorical "
-            "FORWARD/TURN_LEFT/TURN_RIGHT action or STOP, not ContinuousControl."
-        )
-    try:
-        action_id = operator.index(cast(_Indexable, action))
-    except TypeError as exc:
-        raise ValueError(
-            "run.navigation_control_mode='discrete' requires an integer FORWARD/TURN_LEFT/TURN_RIGHT action or STOP."
-        ) from exc
-
-    return discrete_control(action_id, dynamics), action_id
-
-
 def _odometry(
     before: tuple[float, float, float, float],
     after: tuple[float, float, float, float],
     *,
-    level: BenchmarkLevel | None = None,
     forward_yaw: float | None = None,
 ) -> tuple[float, float]:
     """Realized ``(v_fwd, v_turn)`` between two ``(x, y, z, yaw)`` poses.
@@ -144,26 +96,22 @@ def _odometry(
     return (v_fwd, v_turn)
 
 
-def _continuous_trace_metrics(
-    level: BenchmarkLevel, trace: ContinuousStepTrace
-) -> tuple[float, float, float, npt.NDArray[np.float64]]:
-    """Aggregate odometry and path length over one logical continuous command."""
+def _trace_metrics(trace: StepTrace) -> tuple[float, float, float, npt.NDArray[np.float64]]:
+    """Aggregate odometry and path length over one action."""
     positions = np.asarray(trace.positions, dtype=np.float64)
     yaws = np.asarray(trace.yaws, dtype=np.float64)
     if positions.ndim != 2 or positions.shape[1] != 3 or len(positions) < 2:
-        raise RuntimeError(
-            f"continuous step trace positions must have shape (native_substeps + 1, 3), got {positions.shape}"
-        )
+        raise RuntimeError(f"step trace positions must have shape (native_substeps + 1, 3), got {positions.shape}")
     if yaws.shape != (len(positions),):
         raise RuntimeError(
-            f"continuous step trace yaws must have one entry per position, got {yaws.shape} for {len(positions)} positions"
+            f"step trace yaws must have one entry per position, got {yaws.shape} for {len(positions)} positions"
         )
     if not bool(np.all(np.isfinite(positions))) or not bool(np.all(np.isfinite(yaws))):
-        raise RuntimeError("continuous step trace positions and yaws must be finite")
+        raise RuntimeError("step trace positions and yaws must be finite")
     command_yaws = np.asarray(trace.command_yaws, dtype=np.float64)
     if command_yaws.shape != (1,) or not bool(np.all(np.isfinite(command_yaws))):
         raise RuntimeError(
-            f"single-world continuous step trace command_yaws must have shape (1,) and be finite, got {command_yaws.shape}"
+            f"single-world step trace command_yaws must have shape (1,) and be finite, got {command_yaws.shape}"
         )
     forward_parts: list[float] = []
     turn_parts: list[float] = []
@@ -185,12 +133,11 @@ def _continuous_trace_metrics(
         segment_forward, segment_turn = _odometry(
             before_pose,
             after_pose,
-            level=level,
             forward_yaw=movement_yaw,
         )
         forward_parts.append(segment_forward)
         turn_parts.append(segment_turn)
-        segment_delta = position_delta(level, before_pose[:3], after_pose[:3])
+        segment_delta = position_delta(before_pose[:3], after_pose[:3])
         path_parts.append(float(np.linalg.norm(segment_delta)))
     return (math.fsum(forward_parts), math.fsum(turn_parts), math.fsum(path_parts), positions)
 
@@ -202,7 +149,6 @@ def _finish(
     *,
     stopped: bool,
     frames: list[npt.NDArray[np.uint8]] | None,
-    level: BenchmarkLevel | None = None,
     path_length_m: float | None = None,
     topdown_pose_path: list[tuple[float, float, float, float]] | None = None,
 ) -> WarpCraftTrialRollout:
@@ -230,11 +176,10 @@ def simulate_online(
     env_factory: EnvFactory[_LevelT],
     level: _LevelT,
     trial: EvalTrial,
-    planner: OnlinePlanner | ContinuousOnlinePlanner,
+    planner: OnlinePlanner,
     dynamics: DynamicsConfig,
     *,
     max_actions: int,
-    navigation_control_mode: ControlMode = "discrete",
     record_frames: bool = False,
     v_fwd_noise_std: float = 0.0,
     v_turn_noise_std: float = 0.0,
@@ -249,26 +194,11 @@ def simulate_online(
     When ``noise_rngs`` is given (a ``(fwd_rng, turn_rng)`` pair), zero-mean Gaussian
     noise (``v_fwd_noise_std`` metres, ``v_turn_noise_std`` radians) is added to the
     realized odometry *handed to the planner* each step. The recorded ``pose_path`` (and thus
-    scoring) stays the clean ground truth; continuous path length and closest approach
-    use every native physics substep while ``pose_path`` keeps one row per logical
-    command. The first step's odometry is ``0`` (no prior action) and is left clean.
-
-    ``navigation_control_mode`` affects only the planner-facing representation.
-    Categorical actions are converted to physical controls before execution; direct
-    continuous controls skip that conversion. STOP is handled before either path and
-    consumes neither an action-budget unit nor a physical step.
-
+    scoring) stays the clean ground truth. STOP consumes no action.
     """
-    if navigation_control_mode not in ("discrete", "continuous"):
-        raise ValueError(
-            f"navigation_control_mode must be 'discrete' or 'continuous', got {navigation_control_mode!r}."
-        )
     if dynamics.bump_sense or dynamics.whisker_range is not None:
         raise ValueError("The study uses visual observations and odometry only.")
     env = env_factory(level, dynamics)
-    # Movement noise/inertia stay engine-native; turn noise/inertia are applied by
-    # the shared controller. The harness replaces dynamics.noise_seed per trial
-    # before construction, so both paths receive the trial-specific seed.
     goal_xyz = trial.goal_pose[:3].astype(np.float64)
     try:
         env.reset()
@@ -283,28 +213,24 @@ def simulate_online(
         topdown_pose_path = list(pose_path)
         frames: list[npt.NDArray[np.uint8]] | None = [env.render()] if record_frames else None
 
-        min_distance = position_distance(level, pose_path[0][:3], goal_xyz)
+        min_distance = position_distance(pose_path[0][:3], goal_xyz)
         executed: list[int] = []
         v_fwd, v_turn = 0.0, 0.0
         stopped = False
-        continuous_path_length = 0.0
+        path_length = 0.0
         for t in range(max_actions):
             action = planner.act(ObsPacket(rgb=env.render(), v_fwd=v_fwd, v_turn=v_turn, t=t))
             if action == STOP:
                 stopped = True
                 break
-            control, recorded_action = _navigation_control(action, navigation_control_mode, dynamics)
-            trace = env.step_continuous(
-                control,
-                subdivide=navigation_control_mode == "continuous",
-            )
+            recorded_action = operator.index(cast(_Indexable, action))
+            trace = env.step_control(recorded_action)
             executed.append(recorded_action)
             after = env.agent_pose()
-            v_fwd, v_turn, path_increment, trace_positions = _continuous_trace_metrics(
-                level,
+            v_fwd, v_turn, path_increment, trace_positions = _trace_metrics(
                 trace,
             )
-            continuous_path_length += path_increment
+            path_length += path_increment
             trace_yaws = np.asarray(trace.yaws, dtype=np.float64)
             topdown_pose_path.extend(
                 (
@@ -326,7 +252,7 @@ def simulate_online(
             pose_path.append(after)
             min_distance = min(
                 min_distance,
-                *(position_distance(level, position, goal_xyz) for position in trace_positions[1:]),
+                *(position_distance(position, goal_xyz) for position in trace_positions[1:]),
             )
             if frames is not None:
                 frames.append(env.render())
@@ -340,8 +266,7 @@ def simulate_online(
         min_distance,
         stopped=stopped,
         frames=frames,
-        level=level,
-        path_length_m=continuous_path_length,
+        path_length_m=path_length,
         topdown_pose_path=topdown_pose_path,
     )
 
@@ -379,27 +304,14 @@ def score_trial(trial: EvalTrial, rollout: TrialRollout, dynamics: DynamicsConfi
 
 
 def _trial_engine_noise_seed(dynamics: DynamicsConfig, trial: EvalTrial) -> int:
-    """Per-trial engine noise seed derived from ``dynamics.noise_seed + env_slot``.
-
-    Mirrors the odometry-noise seeding scheme: ``env_slot`` (not ``trial_id``) so each
-    trial's engine stream is reproducible and stable across env reorderings.  Adding
-    ``env_slot`` (0-indexed within this env's trials) gives each trial a distinct but
-    deterministic hash lane.  When ``dynamics.noise_seed == 0`` all trials stay at
-    seed 0, 1, 2, … — still diverse, and the default (base 0) is unchanged.
-    """
+    """Give each trial a distinct, reproducible engine seed within its room."""
     return dynamics.noise_seed + trial.env_slot
 
 
 def _trial_noise_rngs(
     eval_config: EvalDataConfig, trial: EvalTrial
 ) -> tuple[np.random.Generator, np.random.Generator] | None:
-    """Per-trial odometry-noise streams, seeded from ``(noise_seed, env_id, env_slot)``.
-
-    Seeding from ``env_slot`` (not ``trial_id``)
-    keeps each trial's noise reproducible and stable across env reorderings. Two
-    independent child streams (fwd, turn) so toggling ``v_fwd_noise_std`` does not
-    shift the v_turn draws. ``None`` when no eval noise is configured.
-    """
+    """Seed forward and turn noise independently by room and trial index."""
     if eval_config.v_fwd_noise_std <= 0.0 and eval_config.v_turn_noise_std <= 0.0:
         return None
     env_key = int.from_bytes(hashlib.blake2b(trial.env_id.encode(), digest_size=8).digest(), "big")
