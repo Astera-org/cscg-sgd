@@ -1,0 +1,1861 @@
+{
+ "environment": "t_maze",
+ "seed": 0,
+ "method": "sgd",
+ "trial": 9,
+ "fit": "t_maze-s0-sgd",
+ "geometry": {
+  "grid": [
+   [
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    97
+   ],
+   [
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    97,
+    98
+   ],
+   [
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    97,
+    98,
+    99
+   ],
+   [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    97,
+    98,
+    99,
+    100
+   ],
+   [
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    97,
+    98,
+    99,
+    100,
+    101
+   ],
+   [
+    102,
+    32,
+    71,
+    32,
+    32,
+    32,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    32,
+    71,
+    32,
+    32,
+    32,
+    112
+   ],
+   [
+    113,
+    32,
+    32,
+    32,
+    32,
+    32,
+    114,
+    115,
+    116,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    32,
+    32,
+    32,
+    32,
+    32,
+    103
+   ],
+   [
+    104,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    105
+   ],
+   [
+    106,
+    32,
+    32,
+    32,
+    32,
+    32,
+    107,
+    108,
+    109,
+    110,
+    32,
+    111,
+    112,
+    113,
+    114,
+    32,
+    32,
+    32,
+    32,
+    32,
+    115
+   ],
+   [
+    116,
+    32,
+    32,
+    32,
+    71,
+    32,
+    97,
+    98,
+    99,
+    100,
+    32,
+    101,
+    102,
+    103,
+    104,
+    32,
+    32,
+    32,
+    71,
+    32,
+    105
+   ],
+   [
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    32,
+    116,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105
+   ],
+   [
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    32,
+    116,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105
+   ],
+   [
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    71,
+    116,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105
+   ],
+   [
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    32,
+    116,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105
+   ],
+   [
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    32,
+    116,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105
+   ],
+   [
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    32,
+    116,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105
+   ],
+   [
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106
+   ],
+   [
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107
+   ],
+   [
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108
+   ],
+   [
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109
+   ],
+   [
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110
+   ]
+  ],
+  "grid_origin": [
+   11,
+   11
+  ],
+  "cell_scale": 2,
+  "floor_z": 7.0,
+  "target_cells": [
+   [
+    5,
+    2
+   ],
+   [
+    5,
+    16
+   ],
+   [
+    9,
+    4
+   ],
+   [
+    9,
+    18
+   ],
+   [
+    12,
+    10
+   ]
+  ],
+  "spawn_cell": [
+   5,
+   1
+  ]
+ },
+ "views": {
+  "identities": [
+   {
+    "trial_id": 0,
+    "kind": "start",
+    "index": 0
+   },
+   {
+    "trial_id": 0,
+    "kind": "goal",
+    "index": 1
+   },
+   {
+    "trial_id": 1,
+    "kind": "start",
+    "index": 2
+   },
+   {
+    "trial_id": 1,
+    "kind": "goal",
+    "index": 3
+   },
+   {
+    "trial_id": 2,
+    "kind": "start",
+    "index": 4
+   },
+   {
+    "trial_id": 2,
+    "kind": "goal",
+    "index": 5
+   },
+   {
+    "trial_id": 3,
+    "kind": "start",
+    "index": 6
+   },
+   {
+    "trial_id": 3,
+    "kind": "goal",
+    "index": 7
+   },
+   {
+    "trial_id": 4,
+    "kind": "start",
+    "index": 8
+   },
+   {
+    "trial_id": 4,
+    "kind": "goal",
+    "index": 9
+   },
+   {
+    "trial_id": 5,
+    "kind": "start",
+    "index": 10
+   },
+   {
+    "trial_id": 5,
+    "kind": "goal",
+    "index": 11
+   },
+   {
+    "trial_id": 6,
+    "kind": "start",
+    "index": 12
+   },
+   {
+    "trial_id": 6,
+    "kind": "goal",
+    "index": 13
+   },
+   {
+    "trial_id": 7,
+    "kind": "start",
+    "index": 14
+   },
+   {
+    "trial_id": 7,
+    "kind": "goal",
+    "index": 15
+   },
+   {
+    "trial_id": 8,
+    "kind": "start",
+    "index": 16
+   },
+   {
+    "trial_id": 8,
+    "kind": "goal",
+    "index": 17
+   },
+   {
+    "trial_id": 9,
+    "kind": "start",
+    "index": 18
+   },
+   {
+    "trial_id": 9,
+    "kind": "goal",
+    "index": 19
+   },
+   {
+    "trial_id": 10,
+    "kind": "start",
+    "index": 20
+   },
+   {
+    "trial_id": 10,
+    "kind": "goal",
+    "index": 21
+   },
+   {
+    "trial_id": 11,
+    "kind": "start",
+    "index": 22
+   },
+   {
+    "trial_id": 11,
+    "kind": "goal",
+    "index": 23
+   },
+   {
+    "trial_id": 12,
+    "kind": "start",
+    "index": 24
+   },
+   {
+    "trial_id": 12,
+    "kind": "goal",
+    "index": 25
+   },
+   {
+    "trial_id": 13,
+    "kind": "start",
+    "index": 26
+   },
+   {
+    "trial_id": 13,
+    "kind": "goal",
+    "index": 27
+   },
+   {
+    "trial_id": 14,
+    "kind": "start",
+    "index": 28
+   },
+   {
+    "trial_id": 14,
+    "kind": "goal",
+    "index": 29
+   },
+   {
+    "trial_id": 15,
+    "kind": "start",
+    "index": 30
+   },
+   {
+    "trial_id": 15,
+    "kind": "goal",
+    "index": 31
+   },
+   {
+    "trial_id": 16,
+    "kind": "start",
+    "index": 32
+   },
+   {
+    "trial_id": 16,
+    "kind": "goal",
+    "index": 33
+   },
+   {
+    "trial_id": 17,
+    "kind": "start",
+    "index": 34
+   },
+   {
+    "trial_id": 17,
+    "kind": "goal",
+    "index": 35
+   },
+   {
+    "trial_id": 18,
+    "kind": "start",
+    "index": 36
+   },
+   {
+    "trial_id": 18,
+    "kind": "goal",
+    "index": 37
+   },
+   {
+    "trial_id": 19,
+    "kind": "start",
+    "index": 38
+   },
+   {
+    "trial_id": 19,
+    "kind": "goal",
+    "index": 39
+   },
+   {
+    "trial_id": 20,
+    "kind": "start",
+    "index": 40
+   },
+   {
+    "trial_id": 20,
+    "kind": "goal",
+    "index": 41
+   },
+   {
+    "trial_id": 21,
+    "kind": "start",
+    "index": 42
+   },
+   {
+    "trial_id": 21,
+    "kind": "goal",
+    "index": 43
+   },
+   {
+    "trial_id": 22,
+    "kind": "start",
+    "index": 44
+   },
+   {
+    "trial_id": 22,
+    "kind": "goal",
+    "index": 45
+   },
+   {
+    "trial_id": 23,
+    "kind": "start",
+    "index": 46
+   },
+   {
+    "trial_id": 23,
+    "kind": "goal",
+    "index": 47
+   },
+   {
+    "trial_id": 24,
+    "kind": "start",
+    "index": 48
+   },
+   {
+    "trial_id": 24,
+    "kind": "goal",
+    "index": 49
+   },
+   {
+    "trial_id": 25,
+    "kind": "start",
+    "index": 50
+   },
+   {
+    "trial_id": 25,
+    "kind": "goal",
+    "index": 51
+   },
+   {
+    "trial_id": 26,
+    "kind": "start",
+    "index": 52
+   },
+   {
+    "trial_id": 26,
+    "kind": "goal",
+    "index": 53
+   },
+   {
+    "trial_id": 27,
+    "kind": "start",
+    "index": 54
+   },
+   {
+    "trial_id": 27,
+    "kind": "goal",
+    "index": 55
+   },
+   {
+    "trial_id": 28,
+    "kind": "start",
+    "index": 56
+   },
+   {
+    "trial_id": 28,
+    "kind": "goal",
+    "index": 57
+   },
+   {
+    "trial_id": 29,
+    "kind": "start",
+    "index": 58
+   },
+   {
+    "trial_id": 29,
+    "kind": "goal",
+    "index": 59
+   },
+   {
+    "trial_id": 30,
+    "kind": "start",
+    "index": 60
+   },
+   {
+    "trial_id": 30,
+    "kind": "goal",
+    "index": 61
+   },
+   {
+    "trial_id": 31,
+    "kind": "start",
+    "index": 62
+   },
+   {
+    "trial_id": 31,
+    "kind": "goal",
+    "index": 63
+   },
+   {
+    "trial_id": 32,
+    "kind": "start",
+    "index": 64
+   },
+   {
+    "trial_id": 32,
+    "kind": "goal",
+    "index": 65
+   },
+   {
+    "trial_id": 33,
+    "kind": "start",
+    "index": 66
+   },
+   {
+    "trial_id": 33,
+    "kind": "goal",
+    "index": 67
+   },
+   {
+    "trial_id": 34,
+    "kind": "start",
+    "index": 68
+   },
+   {
+    "trial_id": 34,
+    "kind": "goal",
+    "index": 69
+   },
+   {
+    "trial_id": 35,
+    "kind": "start",
+    "index": 70
+   },
+   {
+    "trial_id": 35,
+    "kind": "goal",
+    "index": 71
+   },
+   {
+    "trial_id": 36,
+    "kind": "start",
+    "index": 72
+   },
+   {
+    "trial_id": 36,
+    "kind": "goal",
+    "index": 73
+   },
+   {
+    "trial_id": 37,
+    "kind": "start",
+    "index": 74
+   },
+   {
+    "trial_id": 37,
+    "kind": "goal",
+    "index": 75
+   },
+   {
+    "trial_id": 38,
+    "kind": "start",
+    "index": 76
+   },
+   {
+    "trial_id": 38,
+    "kind": "goal",
+    "index": 77
+   },
+   {
+    "trial_id": 39,
+    "kind": "start",
+    "index": 78
+   },
+   {
+    "trial_id": 39,
+    "kind": "goal",
+    "index": 79
+   },
+   {
+    "trial_id": 40,
+    "kind": "start",
+    "index": 80
+   },
+   {
+    "trial_id": 40,
+    "kind": "goal",
+    "index": 81
+   },
+   {
+    "trial_id": 41,
+    "kind": "start",
+    "index": 82
+   },
+   {
+    "trial_id": 41,
+    "kind": "goal",
+    "index": 83
+   },
+   {
+    "trial_id": 42,
+    "kind": "start",
+    "index": 84
+   },
+   {
+    "trial_id": 42,
+    "kind": "goal",
+    "index": 85
+   },
+   {
+    "trial_id": 43,
+    "kind": "start",
+    "index": 86
+   },
+   {
+    "trial_id": 43,
+    "kind": "goal",
+    "index": 87
+   },
+   {
+    "trial_id": 44,
+    "kind": "start",
+    "index": 88
+   },
+   {
+    "trial_id": 44,
+    "kind": "goal",
+    "index": 89
+   },
+   {
+    "trial_id": 45,
+    "kind": "start",
+    "index": 90
+   },
+   {
+    "trial_id": 45,
+    "kind": "goal",
+    "index": 91
+   },
+   {
+    "trial_id": 46,
+    "kind": "start",
+    "index": 92
+   },
+   {
+    "trial_id": 46,
+    "kind": "goal",
+    "index": 93
+   },
+   {
+    "trial_id": 47,
+    "kind": "start",
+    "index": 94
+   },
+   {
+    "trial_id": 47,
+    "kind": "goal",
+    "index": 95
+   },
+   {
+    "trial_id": 48,
+    "kind": "start",
+    "index": 96
+   },
+   {
+    "trial_id": 48,
+    "kind": "goal",
+    "index": 97
+   },
+   {
+    "trial_id": 49,
+    "kind": "start",
+    "index": 98
+   },
+   {
+    "trial_id": 49,
+    "kind": "goal",
+    "index": 99
+   }
+  ],
+  "dynamics": {
+   "turn_angle_deg": 90.0,
+   "yaw_momentum": false,
+   "wait_for_settle": true,
+   "render_width": 512,
+   "render_height": 512,
+   "texture_mode": "plain",
+   "target_radius": 0.8,
+   "target_border_width": 0,
+   "max_steps": 550,
+   "forward_stride": 1.0,
+   "move_inertia_enabled": false,
+   "move_inertia_retain": 0.0,
+   "camera_inertia_enabled": false,
+   "camera_inertia_retain": 0.0,
+   "move_noise_enabled": true,
+   "move_noise_min": 0.95,
+   "move_noise_max": 1.05,
+   "camera_noise_enabled": true,
+   "camera_noise_min": 0.95,
+   "camera_noise_max": 1.05,
+   "noise_seed": 0,
+   "unlit": false
+  }
+ },
+ "evaluation": {
+  "trials": 50,
+  "successes": 43,
+  "success_rate": 0.86,
+  "results": [
+   {
+    "env_id": "t_maze",
+    "goal_id": 0,
+    "trial_id": 0,
+    "mode": "online",
+    "position_error_m": 0.5791811347007751,
+    "success": true,
+    "reached": true,
+    "n_actions": 34,
+    "path_length_m": 10.940677918676524,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.510398887744564,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 0,
+    "trial_id": 1,
+    "mode": "online",
+    "position_error_m": 0.4773513972759247,
+    "success": true,
+    "reached": true,
+    "n_actions": 11,
+    "path_length_m": 7.9432098956418855,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.47735140612138455,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 0,
+    "trial_id": 2,
+    "mode": "online",
+    "position_error_m": 0.46854400634765625,
+    "success": true,
+    "reached": true,
+    "n_actions": 101,
+    "path_length_m": 38.01920230114508,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.4685440089720348,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 0,
+    "trial_id": 3,
+    "mode": "online",
+    "position_error_m": 0.7190864682197571,
+    "success": true,
+    "reached": true,
+    "n_actions": 55,
+    "path_length_m": 34.15975759431501,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.719086450041751,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 0,
+    "trial_id": 4,
+    "mode": "online",
+    "position_error_m": 0.08341705799102783,
+    "success": true,
+    "reached": true,
+    "n_actions": 53,
+    "path_length_m": 43.81613336401637,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.08341705753710602,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 0,
+    "trial_id": 5,
+    "mode": "online",
+    "position_error_m": 0.43889912962913513,
+    "success": true,
+    "reached": true,
+    "n_actions": 58,
+    "path_length_m": 40.00994346372079,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.43889912952545035,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 0,
+    "trial_id": 6,
+    "mode": "online",
+    "position_error_m": 0.2770289182662964,
+    "success": true,
+    "reached": true,
+    "n_actions": 11,
+    "path_length_m": 7.008438351854435,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.2770289285396973,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 0,
+    "trial_id": 7,
+    "mode": "online",
+    "position_error_m": 0.07757318019866943,
+    "success": true,
+    "reached": true,
+    "n_actions": 55,
+    "path_length_m": 39.33780166144551,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.0775731771568431,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 0,
+    "trial_id": 8,
+    "mode": "online",
+    "position_error_m": 0.7664067149162292,
+    "success": true,
+    "reached": true,
+    "n_actions": 53,
+    "path_length_m": 42.522586862577924,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.6709882096757452,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 0,
+    "trial_id": 9,
+    "mode": "online",
+    "position_error_m": 0.3565536439418793,
+    "success": true,
+    "reached": true,
+    "n_actions": 45,
+    "path_length_m": 32.056807310750955,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.35655364714753784,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 1,
+    "trial_id": 10,
+    "mode": "online",
+    "position_error_m": 0.6775531768798828,
+    "success": true,
+    "reached": true,
+    "n_actions": 13,
+    "path_length_m": 9.834846057770033,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.6775531677198757,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 1,
+    "trial_id": 11,
+    "mode": "online",
+    "position_error_m": 0.5727917551994324,
+    "success": true,
+    "reached": true,
+    "n_actions": 8,
+    "path_length_m": 5.025321994735796,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.572791772507472,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 1,
+    "trial_id": 12,
+    "mode": "online",
+    "position_error_m": 0.4127997159957886,
+    "success": true,
+    "reached": true,
+    "n_actions": 37,
+    "path_length_m": 33.221699668419326,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.4127997138024511,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 1,
+    "trial_id": 13,
+    "mode": "online",
+    "position_error_m": 0.5600591897964478,
+    "success": true,
+    "reached": true,
+    "n_actions": 19,
+    "path_length_m": 14.051533218827322,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.5600591702473086,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 1,
+    "trial_id": 14,
+    "mode": "online",
+    "position_error_m": 0.5804644227027893,
+    "success": true,
+    "reached": true,
+    "n_actions": 11,
+    "path_length_m": 6.034968570313488,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.5804644002095288,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 1,
+    "trial_id": 15,
+    "mode": "online",
+    "position_error_m": 0.9933676719665527,
+    "success": false,
+    "reached": false,
+    "n_actions": 32,
+    "path_length_m": 28.989575889815814,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.9933676654118938,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 1,
+    "trial_id": 16,
+    "mode": "online",
+    "position_error_m": 0.2670592963695526,
+    "success": true,
+    "reached": true,
+    "n_actions": 40,
+    "path_length_m": 10.820441653354486,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.26705931968763064,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 1,
+    "trial_id": 17,
+    "mode": "online",
+    "position_error_m": 0.3120982050895691,
+    "success": true,
+    "reached": true,
+    "n_actions": 25,
+    "path_length_m": 22.853956060183553,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.3120982030143842,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 1,
+    "trial_id": 18,
+    "mode": "online",
+    "position_error_m": 0.1952463537454605,
+    "success": true,
+    "reached": true,
+    "n_actions": 41,
+    "path_length_m": 35.03009696726017,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.19524636359584938,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 1,
+    "trial_id": 19,
+    "mode": "online",
+    "position_error_m": 0.09841123223304749,
+    "success": true,
+    "reached": true,
+    "n_actions": 29,
+    "path_length_m": 12.091490733629055,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 0.999999999999999,
+    "stopped": true,
+    "min_distance_m": 0.004629048683418674,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 2,
+    "trial_id": 20,
+    "mode": "online",
+    "position_error_m": 0.8299063444137573,
+    "success": false,
+    "reached": true,
+    "n_actions": 18,
+    "path_length_m": 13.913231550531021,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.7784941208083139,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 2,
+    "trial_id": 21,
+    "mode": "online",
+    "position_error_m": 0.20414787530899048,
+    "success": true,
+    "reached": true,
+    "n_actions": 26,
+    "path_length_m": 7.010449444196889,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.20414788226266226,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 2,
+    "trial_id": 22,
+    "mode": "online",
+    "position_error_m": 0.1605004519224167,
+    "success": true,
+    "reached": true,
+    "n_actions": 47,
+    "path_length_m": 7.275512304548303,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.16050045608001445,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 2,
+    "trial_id": 23,
+    "mode": "online",
+    "position_error_m": 0.1348889172077179,
+    "success": true,
+    "reached": true,
+    "n_actions": 26,
+    "path_length_m": 23.046547641403528,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.13488890897627748,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 2,
+    "trial_id": 24,
+    "mode": "online",
+    "position_error_m": 29.124103546142578,
+    "success": false,
+    "reached": false,
+    "n_actions": 500,
+    "path_length_m": 3.1447827410841125,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": false,
+    "min_distance_m": 29.124104301842912,
+    "termination": "action_budget"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 2,
+    "trial_id": 25,
+    "mode": "online",
+    "position_error_m": 0.8352496027946472,
+    "success": false,
+    "reached": true,
+    "n_actions": 7,
+    "path_length_m": 3.968387996345906,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.33336017318885836,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 2,
+    "trial_id": 26,
+    "mode": "online",
+    "position_error_m": 0.40313392877578735,
+    "success": true,
+    "reached": true,
+    "n_actions": 30,
+    "path_length_m": 25.04141420568588,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.40313392112343577,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 2,
+    "trial_id": 27,
+    "mode": "online",
+    "position_error_m": 0.4269186556339264,
+    "success": true,
+    "reached": true,
+    "n_actions": 30,
+    "path_length_m": 25.15475298002902,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.42691865671516305,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 2,
+    "trial_id": 28,
+    "mode": "online",
+    "position_error_m": 0.5510826706886292,
+    "success": true,
+    "reached": true,
+    "n_actions": 5,
+    "path_length_m": 3.0257392046782443,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.5510826902922278,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 2,
+    "trial_id": 29,
+    "mode": "online",
+    "position_error_m": 0.2162959724664688,
+    "success": true,
+    "reached": true,
+    "n_actions": 49,
+    "path_length_m": 29.062935744989133,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.2162959653031738,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 3,
+    "trial_id": 30,
+    "mode": "online",
+    "position_error_m": 0.05976926535367966,
+    "success": true,
+    "reached": true,
+    "n_actions": 32,
+    "path_length_m": 28.865954660965198,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.059769268784063356,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 3,
+    "trial_id": 31,
+    "mode": "online",
+    "position_error_m": 0.07785365730524063,
+    "success": true,
+    "reached": true,
+    "n_actions": 48,
+    "path_length_m": 40.22426702021007,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.07785365839409186,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 3,
+    "trial_id": 32,
+    "mode": "online",
+    "position_error_m": 0.8069620728492737,
+    "success": false,
+    "reached": true,
+    "n_actions": 41,
+    "path_length_m": 35.02024362138585,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.18866873151369917,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 3,
+    "trial_id": 33,
+    "mode": "online",
+    "position_error_m": 0.8327504396438599,
+    "success": false,
+    "reached": true,
+    "n_actions": 17,
+    "path_length_m": 7.996244926013063,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.7552948702142438,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 3,
+    "trial_id": 34,
+    "mode": "online",
+    "position_error_m": 0.7150788307189941,
+    "success": true,
+    "reached": true,
+    "n_actions": 36,
+    "path_length_m": 13.935081678277937,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.25544880370491646,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 3,
+    "trial_id": 35,
+    "mode": "online",
+    "position_error_m": 0.6908074021339417,
+    "success": true,
+    "reached": true,
+    "n_actions": 2,
+    "path_length_m": 0.0,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.6908074060431577,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 3,
+    "trial_id": 36,
+    "mode": "online",
+    "position_error_m": 0.2539178431034088,
+    "success": true,
+    "reached": true,
+    "n_actions": 18,
+    "path_length_m": 13.209391367647791,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.25391786001012706,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 3,
+    "trial_id": 37,
+    "mode": "online",
+    "position_error_m": 0.7131911516189575,
+    "success": true,
+    "reached": true,
+    "n_actions": 15,
+    "path_length_m": 8.021284512334232,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.6652280180276211,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 3,
+    "trial_id": 38,
+    "mode": "online",
+    "position_error_m": 0.5267835855484009,
+    "success": true,
+    "reached": true,
+    "n_actions": 12,
+    "path_length_m": 7.030354839567621,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.5267835813069032,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 3,
+    "trial_id": 39,
+    "mode": "online",
+    "position_error_m": 0.5167741179466248,
+    "success": true,
+    "reached": true,
+    "n_actions": 33,
+    "path_length_m": 28.983623860401313,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.516774121101875,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 4,
+    "trial_id": 40,
+    "mode": "online",
+    "position_error_m": 0.9455642700195312,
+    "success": false,
+    "reached": true,
+    "n_actions": 125,
+    "path_length_m": 45.58554846926604,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.3314710553480849,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 4,
+    "trial_id": 41,
+    "mode": "online",
+    "position_error_m": 0.7559362649917603,
+    "success": true,
+    "reached": true,
+    "n_actions": 59,
+    "path_length_m": 31.23484455827301,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.38604996354279053,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 4,
+    "trial_id": 42,
+    "mode": "online",
+    "position_error_m": 0.32453617453575134,
+    "success": true,
+    "reached": true,
+    "n_actions": 76,
+    "path_length_m": 31.5363076440876,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.3245361700056527,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 4,
+    "trial_id": 43,
+    "mode": "online",
+    "position_error_m": 0.6718629002571106,
+    "success": true,
+    "reached": true,
+    "n_actions": 36,
+    "path_length_m": 29.20698130069575,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.6718628943435303,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 4,
+    "trial_id": 44,
+    "mode": "online",
+    "position_error_m": 0.713100016117096,
+    "success": true,
+    "reached": true,
+    "n_actions": 182,
+    "path_length_m": 70.44405498608222,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.06728141370954997,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 4,
+    "trial_id": 45,
+    "mode": "online",
+    "position_error_m": 0.11030962318181992,
+    "success": true,
+    "reached": true,
+    "n_actions": 221,
+    "path_length_m": 62.042973804746936,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.11030962431163019,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 4,
+    "trial_id": 46,
+    "mode": "online",
+    "position_error_m": 0.5648673176765442,
+    "success": true,
+    "reached": true,
+    "n_actions": 78,
+    "path_length_m": 28.01026281368311,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.5330809101492878,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 4,
+    "trial_id": 47,
+    "mode": "online",
+    "position_error_m": 0.17225849628448486,
+    "success": true,
+    "reached": true,
+    "n_actions": 39,
+    "path_length_m": 20.49343495579016,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.17225849761363954,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 4,
+    "trial_id": 48,
+    "mode": "online",
+    "position_error_m": 0.6899493932723999,
+    "success": true,
+    "reached": true,
+    "n_actions": 50,
+    "path_length_m": 8.419059090178825,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.420788446491083,
+    "termination": "planner_stop"
+   },
+   {
+    "env_id": "t_maze",
+    "goal_id": 4,
+    "trial_id": 49,
+    "mode": "online",
+    "position_error_m": 0.36127036809921265,
+    "success": true,
+    "reached": true,
+    "n_actions": 125,
+    "path_length_m": 52.30236060799572,
+    "goal_view_distance_m": 2.0,
+    "goal_view_facing_cosine": 1.0,
+    "stopped": true,
+    "min_distance_m": 0.2142113291480241,
+    "termination": "planner_stop"
+   }
+  ]
+ }
+}

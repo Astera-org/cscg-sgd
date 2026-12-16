@@ -1,0 +1,186 @@
+{
+ "four_color/tau": {
+  "n": 10,
+  "nll_median": 1.798613243625645e-05,
+  "nll_max": 0.007364890345795582,
+  "at_floor": 8,
+  "successor": 0.9987847222222223,
+  "exact": 9,
+  "navigation": 0.9640625,
+  "active": 643.1,
+  "fit_s": 94.09845610089833,
+  "peak_gb": 9.6897208064
+ },
+ "four_color/recipe": {
+  "n": 10,
+  "nll_median": 0.08423033358754975,
+  "nll_max": 0.09889240786750034,
+  "at_floor": 0,
+  "successor": 0.7390625,
+  "exact": 0,
+  "navigation": 0.3953125,
+  "active": 411.5,
+  "fit_s": 617.9203841635899,
+  "peak_gb": 0.1948573696
+ },
+ "four_color/recipe-square-x1": {
+  "n": 10,
+  "nll_median": 0.004774698556536533,
+  "nll_max": 0.009887530054962497,
+  "at_floor": 0,
+  "successor": 0.9927083333333333,
+  "exact": 4,
+  "navigation": 0.95625,
+  "active": 553.2,
+  "fit_s": 598.3575367491692,
+  "peak_gb": 0.210866432
+ },
+ "four_color/softmax-ours": {
+  "n": 10,
+  "nll_median": 0.2938437718217046,
+  "nll_max": 0.3048579172706789,
+  "at_floor": 0,
+  "successor": 0.48211805555555554,
+  "exact": 0,
+  "navigation": 0.0609375,
+  "active": 755.9,
+  "fit_s": 52.350978724297605,
+  "peak_gb": 0.284697088
+ },
+ "four_color/softmax": {
+  "n": 10,
+  "nll_median": 0.042258859818360875,
+  "nll_max": 0.05425914560769448,
+  "at_floor": 0,
+  "successor": 0.8836805555555556,
+  "exact": 0,
+  "navigation": 0.6296875,
+  "active": 363.2,
+  "fit_s": 437.8714504118543,
+  "peak_gb": 0.284697088
+ },
+ "four_color/sgd": {
+  "n": 10,
+  "nll_median": 1.8643484839032553e-05,
+  "nll_max": 1.918894163635548e-05,
+  "at_floor": 10,
+  "successor": 1.0,
+  "exact": 10,
+  "navigation": 0.9484375,
+  "active": 624.8,
+  "fit_s": 51.67602532571182,
+  "peak_gb": 0.284697088
+ },
+ "four_color/sgd+shrink": {
+  "n": 10,
+  "nll_median": 1.8266636059487728e-05,
+  "nll_max": 1.8797539907096817e-05,
+  "at_floor": 10,
+  "successor": 1.0,
+  "exact": 10,
+  "navigation": 1.0,
+  "active": 192.0,
+  "fit_s": 83.72020492400043,
+  "peak_gb": 0.284697088
+ },
+ "empty_room/tau": {
+  "n": 10,
+  "nll_median": 0.02572177513182538,
+  "nll_max": 0.04029487711920201,
+  "at_floor": 0,
+  "successor": 0.9684027777777777,
+  "exact": 2,
+  "navigation": 0.684375,
+  "active": 1677.7,
+  "fit_s": 628.6429449592048,
+  "peak_gb": 46.211506432
+ },
+ "empty_room/recipe": {
+  "n": 10,
+  "nll_median": 0.11268670867109054,
+  "nll_max": 0.12603767354760875,
+  "at_floor": 0,
+  "successor": 0.296875,
+  "exact": 0,
+  "navigation": 0.334375,
+  "active": 423.7,
+  "fit_s": 612.4605968644959,
+  "peak_gb": 0.5238780928
+ },
+ "empty_room/recipe-square-x1": {
+  "n": 10,
+  "nll_median": 0.02590852847964039,
+  "nll_max": 0.02967933965408902,
+  "at_floor": 0,
+  "successor": 0.8559027777777778,
+  "exact": 0,
+  "navigation": 0.546875,
+  "active": 1657.7,
+  "fit_s": 590.2665004964452,
+  "peak_gb": 0.569249792
+ },
+ "empty_room/softmax-ours": {
+  "n": 10,
+  "nll_median": 0.1379764199054725,
+  "nll_max": 0.1436992930710932,
+  "at_floor": 0,
+  "successor": 0.30590277777777775,
+  "exact": 0,
+  "navigation": 0.2546875,
+  "active": 1309.8,
+  "fit_s": 67.27311229400512,
+  "peak_gb": 1.224760832
+ },
+ "empty_room/softmax": {
+  "n": 10,
+  "nll_median": 0.07976131907515634,
+  "nll_max": 0.08865410978337485,
+  "at_floor": 0,
+  "successor": 0.47899305555555555,
+  "exact": 0,
+  "navigation": 0.4296875,
+  "active": 626.4,
+  "fit_s": 545.2344579747966,
+  "peak_gb": 1.224760832
+ },
+ "empty_room/sgd": {
+  "n": 10,
+  "nll_median": 1.976629456810128e-05,
+  "nll_max": 2.041983886536055e-05,
+  "at_floor": 10,
+  "successor": 1.0,
+  "exact": 10,
+  "navigation": 0.7953125,
+  "active": 1678.8,
+  "fit_s": 68.49703918686137,
+  "peak_gb": 1.224760832
+ },
+ "empty_room/sgd+shrink": {
+  "n": 10,
+  "nll_median": 1.9406818810068766e-05,
+  "nll_max": 1.9968894909354906e-05,
+  "at_floor": 10,
+  "successor": 1.0,
+  "exact": 10,
+  "navigation": 0.890625,
+  "active": 192.0,
+  "fit_s": 110.73753156871535,
+  "peak_gb": 1.224760832
+ },
+ "original_walk_controls": {
+  "consolidation": {
+   "n": 10,
+   "active_states": 192.0,
+   "navigation": 0.90625,
+   "successor": 1.0,
+   "test_nll_median": 1.9423575907813924e-05
+  },
+  "no_penalty": {
+   "n": 10,
+   "active_states": 1673.9,
+   "navigation": 0.8703125,
+   "successor": 1.0,
+   "test_nll_median": 1.9868752401020302e-05
+  }
+ }
+}

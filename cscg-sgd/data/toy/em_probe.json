@@ -1,0 +1,24 @@
+{
+ "empty_dense": {
+  "data": "empty_room",
+  "clones": 216,
+  "states": 1944,
+  "mode": "dense_update",
+  "splits": 800,
+  "iters": 5,
+  "wall_s": 9.025752831978025,
+  "iteration_s_median": 0.15752781098126434,
+  "peak_gb": 46.074266368
+ },
+ "empty_global": {
+  "data": "empty_room",
+  "clones": 216,
+  "states": 1944,
+  "mode": "global_scan",
+  "splits": 800,
+  "iters": 5,
+  "wall_s": 29.320908040012,
+  "iteration_s_median": 3.823939963011071,
+  "peak_gb": 1.273783808
+ }
+}

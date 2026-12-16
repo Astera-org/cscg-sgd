@@ -1,0 +1,67 @@
+{
+ "factorial": {
+  "square tau=2.5": {
+   "n": 10,
+   "median": 1.976629456810128e-05,
+   "max": 2.041983886536055e-05,
+   "at_floor": 10,
+   "exact": 10,
+   "successor_min": 1.0,
+   "successor_mean": 1.0
+  },
+  "square tau=20": {
+   "n": 10,
+   "median": 1.9800660048741056e-05,
+   "max": 2.0282262769021867e-05,
+   "at_floor": 10,
+   "exact": 10,
+   "successor_min": 1.0,
+   "successor_mean": 1.0
+  },
+  "square tau=100": {
+   "n": 10,
+   "median": 1.96111752155859e-05,
+   "max": 2.0281492198218056e-05,
+   "at_floor": 10,
+   "exact": 10,
+   "successor_min": 1.0,
+   "successor_mean": 1.0
+  },
+  "softmax tau=2.5": {
+   "n": 10,
+   "median": 0.1379764199054725,
+   "max": 0.1436992930710932,
+   "at_floor": 0,
+   "exact": 0,
+   "successor_min": 0.2916666666666667,
+   "successor_mean": 0.30590277777777775
+  },
+  "softmax tau=20": {
+   "n": 10,
+   "median": 0.09039506471760891,
+   "max": 0.09972460412743843,
+   "at_floor": 0,
+   "exact": 0,
+   "successor_min": 0.3697916666666667,
+   "successor_mean": 0.40850694444444446
+  },
+  "softmax tau=100": {
+   "n": 10,
+   "median": 0.09307571378149061,
+   "max": 0.1038506540736365,
+   "at_floor": 0,
+   "exact": 0,
+   "successor_min": 0.3732638888888889,
+   "successor_mean": 0.40208333333333335
+  },
+  "softmax best recipe tau=100": {
+   "n": 10,
+   "median": 0.07976131907515634,
+   "max": 0.08865410978337485,
+   "at_floor": 0,
+   "exact": 0,
+   "successor_min": 0.4201388888888889,
+   "successor_mean": 0.47899305555555555
+  }
+ }
+}

@@ -1,0 +1,3 @@
+include smoke_test.py
+recursive-include study *.py *.json
+recursive-include cscg-sgd *.py *.sh *.json *.npz

@@ -1,0 +1,93 @@
+{
+  "max_actions": 500,
+  "dynamics": {
+    "render_width": 64,
+    "render_height": 64,
+    "target_radius": 0.8,
+    "turn_angle_deg": 90.0,
+    "forward_stride": 1.0,
+    "move_noise_enabled": true,
+    "move_noise_min": 0.95,
+    "move_noise_max": 1.05,
+    "camera_noise_enabled": true,
+    "camera_noise_min": 0.95,
+    "camera_noise_max": 1.05,
+    "noise_seed": 0
+  },
+  "train": {
+    "n_walks": 1024,
+    "steps_per_walk": 2000,
+    "policy": "uniform_random_walk",
+    "seed": 0,
+    "start_yaws_deg": [
+      0.0,
+      -90.0,
+      180.0,
+      90.0
+    ],
+    "v_fwd_noise_std": 0.02,
+    "v_turn_noise_std": 0.035,
+    "noise_seed": 1
+  },
+  "eval": {
+    "goals": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "n_starts": 10,
+    "start_strategy": "trajectory",
+    "goal_obs_source": "trajectory",
+    "start_yaws_deg": [
+      0.0,
+      -90.0,
+      180.0,
+      90.0
+    ],
+    "start_yaw_tolerance_deg": 0.5,
+    "gif_examples_per_goal": 1,
+    "v_fwd_noise_std": 0.02,
+    "v_turn_noise_std": 0.035,
+    "noise_seed": 2
+  },
+  "model": {
+    "n_clusters": 3200,
+    "kmeans_iters": 100,
+    "kmeans_subsample": 512000,
+    "embed_chunk": 131072,
+    "soft_beta": 400.0,
+    "evidence_top_k": 8,
+    "clones_per_cluster": 8,
+    "clone_total_budget": 12800,
+    "cscg_learning_rate": 1.0,
+    "cscg_steps": 600,
+    "cscg_batch_size": 256,
+    "cscg_data_parallel": true,
+    "cscg_chunk_len": 160,
+    "cscg_init_tau": 2.5,
+    "cscg_sparse_transition_support": true,
+    "cscg_soft_active_threshold": 0.001,
+    "cscg_verbose_every": 50,
+    "shrink_steps": 100,
+    "shrink_learning_rate": 0.1,
+    "shrink_usage_reg": 0.1,
+    "usage_frames_per_walk": 128,
+    "popcode_k": 5,
+    "seed": 0,
+    "evaluation_soft_beta": 400.0,
+    "goal_min_count": 10,
+    "goal_min_fraction_of_max": 0.25,
+    "goal_evidence_top_k": 8,
+    "goal_stop_mass": 0.02,
+    "goal_evidence_stop_mass": 0.997,
+    "goal_strong_stop_mass": 0.15,
+    "goal_low_support_count": 32,
+    "goal_low_support_evidence_stop_mass": 0.99,
+    "vi_max_iterations": 800,
+    "vi_discount": 0.995,
+    "vi_tolerance": 1e-06,
+    "vi_controller_seed": 0
+  }
+}

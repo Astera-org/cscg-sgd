@@ -1,0 +1,14 @@
+{
+  "four_color": {
+    "navigation_success": 1.0,
+    "navigation_reached": 1.0,
+    "navigation_spl": 1.0,
+    "navigation_trials": 64
+  },
+  "empty_room": {
+    "navigation_success": 0.875,
+    "navigation_reached": 0.890625,
+    "navigation_spl": 0.875,
+    "navigation_trials": 64
+  }
+}
