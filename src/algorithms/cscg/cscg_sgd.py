@@ -53,6 +53,7 @@ __all__ = [
 ]
 
 _TINY = float(np.finfo(np.float32).tiny)
+_T_FLOOR = 1e-30
 _LOG2 = float(np.log(2.0))
 
 
@@ -121,6 +122,25 @@ def transition_matrix_from_u(u: jax.Array, transition_support: jax.Array | None 
     if transition_support is not None:
         w = w * transition_support.astype(w.dtype)
     return w / jnp.maximum(jnp.sum(w, axis=-1, keepdims=True), _TINY)
+
+
+def _floor_u(u: jax.Array, transition_support: jax.Array) -> jax.Array:
+    """Keep supported transition probabilities near or above 1e-30 without changing signs.
+
+    For a transition used by the data, the log-loss gradient scales as 2/u.
+    Keeping tiny entries away from zero prevents Adam's squared gradient from overflowing.
+    """
+    row = jnp.sum(jnp.square(u) * transition_support.astype(u.dtype), axis=-1, keepdims=True)
+    floor = jnp.sqrt(jnp.maximum(_T_FLOOR * row, _TINY))
+    return jnp.where(transition_support & (jnp.abs(u) < floor), jnp.where(u < 0, -floor, floor), u)
+
+
+def _cut_unreachable(pred: jax.Array) -> jax.Array:
+    """Stop gradients through unreachable states before the backward pass can overflow.
+
+    Treat predictions below the smallest normal float32 as zero on both CPU and GPU.
+    """
+    return jnp.where(pred >= _TINY, pred, 0.0)
 
 
 def _renorm(u: jax.Array, transition_support: jax.Array) -> jax.Array:
@@ -350,7 +370,7 @@ def _make_hard_chunk_loss(
             dst = idx_table[o_n]
             flat = (a_t[:, None, None] * n_states + src[:, :, None]) * n_states + dst[:, None, :]
             block = jnp.take(T_flat, flat.reshape(batch_size, -1), axis=0).reshape(batch_size, max_c, max_c)
-            pred = jnp.einsum("bi,bij->bj", alpha, block)
+            pred = _cut_unreachable(jnp.einsum("bi,bij->bj", alpha, block))
             mask = valid[o_n].astype(jnp.float32)
             scale = jax.lax.stop_gradient(jnp.maximum(jnp.max(pred * mask, axis=-1), _TINY))
             raw = pred * (mask / scale[:, None])
@@ -405,9 +425,10 @@ def _make_soft_chunk_loss(
             alpha, usage = carry
             a_t, lik_n = inp
             preds = jnp.stack([alpha @ T[v] for v in range(n_actions)])
-            raw = preds[a_t, rows] * lik_n
+            pred = _cut_unreachable(preds[a_t, rows])
+            raw = pred * lik_n
             scale = jax.lax.stop_gradient(jnp.maximum(jnp.max(raw, axis=-1), _TINY))
-            raw = preds[a_t, rows] * (lik_n / scale[:, None])
+            raw = pred * (lik_n / scale[:, None])
             p = jnp.maximum(jnp.sum(raw, axis=-1), _TINY / scale)
             alpha_n = raw / p[:, None]
             if usage_reg > 0.0:
@@ -589,6 +610,8 @@ def cscg_sgd(
     Pass one observation and one action per time step. The terminal action of each sequence
     is unused. Observations may be integer symbols or rows of soft evidence. For concatenated
     walks, pass sequence_lengths to keep minibatches inside episode boundaries.
+    Fresh and warm starts use unit row norms and a floor on supported transitions.
+    To keep a transition at zero, exclude it from transition_support.
     The returned T has shape (actions, source clones, destination clones).
     """
     t_start = time.perf_counter()
@@ -700,13 +723,14 @@ def cscg_sgd(
                 ),
                 dtype=jnp.float32,
             )
-            u = jnp.sqrt(jnp.maximum(gamma, _TINY))
+            u = jnp.sqrt(gamma)
         support = jnp.asarray(support_np)
     else:
         support = jax.device_put(support_np, replicated)
         if u0 is not None:
             u = jax.device_put(u0, replicated)
         else:
+
             def initialize_u(
                 random_key: jax.Array,
                 placed_support: jax.Array,
@@ -727,7 +751,7 @@ def cscg_sgd(
                     ),
                     dtype=jnp.float32,
                 )
-                return jnp.sqrt(jnp.maximum(gamma, _TINY))
+                return jnp.sqrt(gamma)
 
             u = jax.jit(initialize_u, out_shardings=replicated)(
                 init_key,
@@ -735,6 +759,7 @@ def cscg_sgd(
             )
 
     u = u * support.astype(u.dtype)
+    u = _floor_u(_renorm(u, support), support)
     usage_reg = float(config.usage_reg)
     usage_reg_start = int(float(config.usage_reg_start_frac) * int(config.n_steps))
     do_renorm = bool(config.renorm)
@@ -930,6 +955,7 @@ def cscg_sgd(
             )
             if do_renorm:
                 u_out = _renorm(u_out, support)
+            u_out = _floor_u(u_out, support)
             return u_out, opt_state_out, nll, numerical_health
 
         return train_step
