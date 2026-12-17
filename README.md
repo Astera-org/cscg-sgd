@@ -4,7 +4,7 @@ Train clone-structured cognitive graphs (CSCGs), evaluate the learned maps, and 
 
 ## Reproduce the paper
 
-The code on `main` can change. To reproduce the paper with the original learner, check out the [paper version](https://github.com/Astera-org/cscg-sgd/tree/fd2b988f83151b0891ec99324abbb1f7e20710d8) before installing, then follow the README at that commit.
+The code on `main` can be updated as we make more progress. To reproduce the paper with the original learner, check out the [paper version](https://github.com/Astera-org/cscg-sgd/tree/fd2b988f83151b0891ec99324abbb1f7e20710d8) before installing, then follow the README at that commit.
 
 ```bash
 git clone https://github.com/Astera-org/cscg-sgd.git
