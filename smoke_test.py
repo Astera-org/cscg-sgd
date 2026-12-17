@@ -1,4 +1,4 @@
-"""Short CPU checks of the paper's real experiment paths."""
+"""Short checks of the paper's real experiment paths."""
 import argparse
 import json
 import os
@@ -167,11 +167,117 @@ def toy(root):
         assert read(dest)["wall_s"] > 0
 
 
+def replay_warpcraft():
+    """Replay the archived actions, independent of training or action selection."""
+    import msgspec
+    from experiments.warpcraft.data import resolved
+    from experiments.warpcraft.env_adapter import MazeEnv
+    from experiments.warpcraft.levels import bank_path, load_benchmark_level
+
+    folder = BENCH / "data" / "warpcraft"
+    example = read(folder / "example.json")
+    world = example["environment"]
+    path = str(bank_path(world))
+    level = load_benchmark_level(world, path)
+    dynamics = resolved(example["seed"])[2]
+    # The study numbers trials within one room, starting at zero.
+    dynamics = msgspec.structs.replace(dynamics, noise_seed=dynamics.noise_seed + example["trial"])
+    with np.load(folder / "trajectory.npz") as trial:
+        env = MazeEnv.from_level(level, config=dynamics, bank_path=path, env_id=world, exec_mode=0)
+        try:
+            env.reset()
+            for kind in ("goal", "start"):
+                x, y, z, yaw = map(float, trial[kind + "_pose"])
+                env.teleport(x=x, y=y, z=z, yaw=yaw)
+                np.testing.assert_array_equal(env.render(), trial[kind + "_obs"])
+            poses = [env.agent_pose()]
+            for action in trial["actions"]:
+                env.step_control(int(action))
+                poses.append(env.agent_pose())
+            np.testing.assert_array_equal(np.asarray(poses, dtype=np.float32), trial["poses"])
+        finally:
+            env.close()
+
+
+def warpcraft(root, world):
+    """Exercise both training phases and one navigation trial per method."""
+    from experiments.warpcraft import data, dependencies, evaluate, fit_gradcscg, fit_sgd, views
+
+    dataset, features = root / "data", root / "features"
+    cfg = json.loads(data.CONFIG.read_text())
+    cfg["train"].update(n_walks=24, steps_per_walk=32)
+    cfg["eval"].update(n_starts=1, goals=[0])
+    cfg["model"].update(
+        n_clusters=16,
+        kmeans_iters=2,
+        kmeans_subsample=128,
+        embed_chunk=128,
+        clone_total_budget=32,
+        usage_frames_per_walk=8,
+        cscg_steps=2,
+        shrink_steps=2,
+        cscg_batch_size=4,
+        cscg_chunk_len=16,
+        cscg_data_parallel=False,
+    )
+    settings = root / "settings.json"
+    settings.write_text(json.dumps(cfg))
+    splits = {k: (offset, 1) for k, (offset, _) in data.SPLITS.items()}
+    with patch.object(data, "CONFIG", settings), patch.object(data, "SPLITS", splits):
+        data.collect(dataset, world, 0)
+    with np.load(dataset / "train_observations.npz") as obs, np.load(dataset / "train_truth.npz") as truth:
+        # Compare the recorded turns with the change in yaw before adding sensor noise.
+        yaw = truth["poses"][:, 3]
+        delta = np.diff(yaw)
+        turn = np.arctan2(np.sin(delta), np.cos(delta))
+        valid = np.diff(obs["walk_ids"]) == 0
+        seed = np.random.SeedSequence(cfg["train"]["noise_seed"]).spawn(2)[1]
+        noise = np.random.default_rng(seed).normal(0, cfg["train"]["v_turn_noise_std"], len(yaw))
+        np.testing.assert_array_equal(
+            obs["v_turn"][:-1][valid], (turn + noise[:-1]).astype(np.float32)[valid]
+        )
+    views.capture_views(dataset, root / "views", resolution=64)
+    dependencies.visual_adapter().perceive(dataset, features)
+    for method in ("sgd", "softmax", "gradcscg"):
+        fit = root / method
+        if method == "gradcscg":
+            with (
+                patch.dict(fit_gradcscg.JOINT, steps=2, chunk=16),
+                patch.dict(fit_gradcscg.FINAL_STEPS, {world: 2}),
+            ):
+                fit_gradcscg.fit(dataset, features, fit)
+        else:
+            fit_sgd.fit(dataset, features, fit, method)
+        out = fit / "navigation"
+        evaluate.evaluate(dataset, features, fit, 1, method, out)
+        assert json.loads((out / "summary.json").read_text())["trials"] == 1
+        with np.load(out / "trials/000/trajectory.npz") as path:
+            assert len(path["poses"]) == len(path["actions"]) + 1
+        print("Passed", world, method, flush=True)
+
+
 def check():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("group", choices=["small", "toy", "all"], default="all", nargs="?")
+    parser.add_argument("group", choices=["small", "toy", "warpcraft", "warpcraft-gpu", "all"], default="all", nargs="?")
     args = parser.parse_args()
-    os.environ["JAX_PLATFORMS"] = "cpu"
+    if args.group == "warpcraft-gpu":
+        os.environ["JAX_PLATFORMS"] = "cuda"
+        os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
+        import jax
+
+        if jax.default_backend() != "gpu":
+            raise RuntimeError("warpcraft-gpu requires JAX with CUDA support.")
+    else:
+        os.environ["JAX_PLATFORMS"] = "cpu"
+    if args.group == "warpcraft":
+        # This group requires the optional engine, so keep it out of the default suite.
+        sys.path.insert(0, str(BENCH))
+        replay_warpcraft()
+    if args.group == "warpcraft-gpu":
+        sys.path.insert(0, str(BENCH))
+        for world in ("t_maze", "hard_square_10x10"):
+            with tempfile.TemporaryDirectory(prefix="warpcraft-smoke-") as folder:
+                warpcraft(Path(folder), world)
     if args.group in ("small", "all"):
         check_main_learner()
         small()
@@ -183,7 +289,7 @@ def check():
                 for log in sorted(Path(folder).glob("logs/*.log")):
                     print(log.name, log.read_text()[-1600:], file=sys.stderr)
                 raise
-    print("CPU smoke checks passed:", args.group, flush=True)
+    print("Smoke checks passed:", args.group, flush=True)
 
 
 if __name__ == "__main__":

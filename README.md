@@ -4,7 +4,7 @@ Train clone-structured cognitive graphs (CSCGs), evaluate the learned maps, and 
 
 ## Install and check on a CPU
 
-Unzip the archive, enter the directory containing this README, and run the following in a terminal on macOS or Linux. Use a new environment so that the included `algorithms` package is the one Python imports.
+Enter the directory containing this README, and run the following in a terminal on macOS or Linux. Use a new environment so that the included `algorithms` package is the one Python imports.
 
 ```bash
 python3.13 -m venv .venv
@@ -36,7 +36,7 @@ For multiple walks concatenated into the same arrays, pass their lengths in `seq
 
 ## Which experiments can be run?
 
-**14 of 15 workflows** use the included code and publicly installable packages. A workflow here is a separately runnable study or diagnostic. The two WarpCraft environments are one workflow. Seeds, settings, baselines and plotting scripts are counted within their parent study. These counts describe software and input availability. Full-scale timing and GPU memory values depend on the machine.
+**All 15 workflows** use the included code and publicly installable packages. A workflow here is a separately runnable study or diagnostic. The two WarpCraft environments are one workflow. Seeds, settings, baselines and plotting scripts are counted within their parent study. These counts describe software and input availability. Full-scale timing and GPU memory values depend on the machine.
 
 | Workflow | Entry point | What the short CPU check covers |
 |---|---|---|
@@ -54,9 +54,9 @@ For multiple walks concatenated into the same arrays, pass their lengths in `seq
 | 12. Large 2D room benchmark | `toy/launch.sh`, `toy/worker.py` | Square-root SGD, softmax, EM/Viterbi, gradCSCG, navigation and checkpoint handling |
 | 13. Exact-model navigation | `toy/exact_model_navigation.py` | Two goal trials in each room using the exact model |
 | 14. EM memory and timing | `toy/em_memory_probe.py` | Both kernels; GPU hardware is needed to measure peak GPU memory |
-| 15. 3D square room and T-maze | `experiments.warpcraft.run_study` | Optional-dependency error and plotting from saved results |
+| 15. 3D square room and T-maze | `experiments.warpcraft.run_study` | Archived T-maze replay in `smoke_test.py warpcraft` |
 
-The optional square-room and T-maze simulations require WarpCraft, its evaluation runtime and level bank, the study-compatible visual encoder and navigation planner, and four visible NVIDIA GPUs. The archive contains the transition learners, experiment settings, trial results, graph, trajectory and example images. See the WarpCraft section below for the available stages.
+Full 3D runs require the WarpCraft extra and four visible NVIDIA GPUs. The archive contains the transition learners, experiment settings, trial results, graph, trajectory and example images. See the WarpCraft section below for the available stages.
 
 ## Redraw the paper from the reference results
 
@@ -118,9 +118,30 @@ For this worker, replace `--cpu --workers 1` with `--workers 4` on four visible 
 
 ## WarpCraft
 
-From `cscg-sgd/`, individual stages run with `python -m experiments.warpcraft.stage`. The room names are `hard_square_10x10` and `t_maze`. Settings for data generation, top-eight visual evidence, the transition fits and planning are in `experiments/warpcraft/settings.json`.
+To redraw Section 7 from saved data, run `python study/paper/make_3d.py` from the repository root. This needs no engine or GPU.
 
-- **Generate walks.** With compatible `warpcraft` and `warpcraft_eval` installed and their level bank available, run `python -m experiments.warpcraft.stage collect --env t_maze --seed 0 --out results/t_maze`.
-- **Train on prepared evidence.** Use `python -m experiments.warpcraft.stage fit --method sgd --dataset DATA --perception FEATURES --out FIT`. The other methods are `softmax` and `gradcscg`. DATA contains the per-walk observation arrays. FEATURES contains the model configuration, per-symbol clone counts, observed transition support and sparse top-k evidence. See `perception.py` and `fit_sgd.py` for array names and shapes.
-- **Run the full benchmark.** The visual encoder and navigation planner must be supplied separately. If you have a compatible integration, set `WARPCRAFT_VISUAL_ADAPTER` to its importable Python module name. It must provide `perceive(dataset, output)` to write the feature files and `build_planner(matrix, clones, dataset, perception, folder, method)` to return the WarpCraft planner for a fitted transition matrix. Both use the settings in this archive. For gradCSCG the planner must retain probability mass lost to the non-emitting sink. With those components and four GPUs, run `python -m experiments.warpcraft.run_study --root results/warpcraft`.
-- **Read the saved results.** From the archive root, `python study/paper/make_3d.py` draws the figure and produces the per-seed and paired navigation tables on a CPU. Per-trial outcomes are in `cscg-sgd/data/warpcraft/results.json`.
+In a seed-0 comparison, the [pinned public engine](https://github.com/Astera-org/warpcraft-engine/commit/daeb78ba3399fa6b349a868d9ae6f5daf2762f20) rendered about 0.15% of training frames differently from the engine pinned in the October 2026 snapshot, so compare success rates by seed when individual trials differ.
+
+The optional CPU replay compares both images and every pose against the archived T-maze trajectory. It uses recorded actions, so it does not test action selection or training.
+
+```bash
+JAX_PLATFORMS=cpu uv run --locked --extra warpcraft python smoke_test.py warpcraft
+```
+
+The GPU check requires Linux with CUDA. It uses WarpCraft and JAX on the GPU to collect walks in both rooms, run three small fits per room and evaluate one trial per fit. Run `uv run --locked --extra warpcraft --extra cuda python smoke_test.py warpcraft-gpu`.
+
+For the full study, use a fresh checkout on Linux with four NVIDIA GPUs. Choose a temporary disk large enough for the frame and evidence arrays. Collecting the results replaces the five bundled files under `cscg-sgd/data/warpcraft/` in that checkout.
+
+```bash
+uv sync --locked --extra warpcraft --extra cuda
+source .venv/bin/activate
+cd cscg-sgd
+python -m experiments.warpcraft.run_study --root results/warpcraft
+python paper/collect_data.py warpcraft --results results
+cd ..
+python study/paper/make_3d.py
+```
+
+The study runs seeds 0, 1 and 2 in `hard_square_10x10` and `t_maze`. Each fit is evaluated after both phases on 50 trials. See `results/warpcraft/results.json` for the 36 evaluations and `study/paper/figures/` for the figure and tables.
+
+To run individual stages from `cscg-sgd/`, use `python -m experiments.warpcraft.stage --help`.
