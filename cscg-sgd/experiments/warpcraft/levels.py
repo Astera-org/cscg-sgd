@@ -18,9 +18,7 @@ def validate_room(name: str) -> None:
         raise KeyError(f"Unknown WarpCraft environment {name!r}. Choose from {ENVIRONMENTS}.")
 
 
-_WALL_OLD_MIN, _WALL_OLD_MAX = ord("0"), ord("8")
-
-WALL_NEW_MIN, WALL_NEW_MAX = ord("a"), ord("t")
+_WALL_MIN, _WALL_MAX = ord("a"), ord("t")
 
 FLOOR, TARGET = ord(" "), ord("G")
 
@@ -66,8 +64,7 @@ def load_benchmark_level(name: str, bank_override: str | Path | None = None) -> 
 
 
 def _is_wall(code: int) -> bool:
-    # Accept both old-encoding walls ('0'-'8') and new-encoding walls ('a'-'t').
-    return (_WALL_OLD_MIN <= code <= _WALL_OLD_MAX) or (WALL_NEW_MIN <= code <= WALL_NEW_MAX)
+    return _WALL_MIN <= code <= _WALL_MAX
 
 
 def load_maze_level(bank_path: str | Path) -> MazeLevel:

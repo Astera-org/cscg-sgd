@@ -47,7 +47,7 @@ _cpu_backend_warned = False
 
 
 def _warn_if_cpu_backend() -> None:
-    """Warn once per process if JAX sees no GPU/TPU: k-means at benchmark scale on the CPU backend is
+    """Warn once per process if JAX sees no GPU/TPU: k-means on the full training set on the CPU backend is
     correct but very slow, and a missing accelerator is usually an unintended environment problem."""
     global _cpu_backend_warned
     if not _cpu_backend_warned and jax.default_backend() == "cpu":
@@ -223,7 +223,7 @@ def kmeans_device(
     if not 1 <= k <= n:
         raise ValueError(f"k must satisfy 1 <= k <= n, got k={k}, n={n}.")
     _warn_if_cpu_backend()
-    # Seed k-means++ from a subsample; only these <= seed_sample rows reach the host.
+    # Seed k-means++ from a subsample copied to the host.
     seed_idx = np.arange(n) if n <= seed_sample else rng.choice(n, size=seed_sample, replace=False)
     seed_emb = np.asarray(embeddings[jnp.asarray(seed_idx)])
     centroids0 = _kmeans_pp_init(seed_emb, k, rng)

@@ -1,4 +1,4 @@
-"""Decode the settings and saved configurations for the two navigation studies."""
+"""Decode the settings and saved configurations for the navigation study in both rooms."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def validate_start_yaw_config(
 
 
 class DynamicsConfig(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
-    """Study dynamics, including the fields stored in the original run records."""
+    """Rendering, movement and sensor settings for a navigation run."""
 
     turn_angle_deg: float = 90.0
     yaw_momentum: bool = False
@@ -178,7 +178,7 @@ class EvalDataConfig(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
         if len(set(self.goals)) != len(self.goals):
             raise ValueError(f"eval goals must be unique (duplicates overweight a goal), got {self.goals}.")
         if self.n_starts < 1:
-            raise ValueError(f"n_starts must be >= 1, got {self.n_starts} (use goals=() to skip an env).")
+            raise ValueError(f"n_starts must be >= 1, got {self.n_starts}.")
         validate_start_yaw_config(self.start_yaws_deg, self.start_yaw_range_deg)
         if not math.isfinite(self.start_yaw_tolerance_deg) or not 0.0 <= self.start_yaw_tolerance_deg <= 180.0:
             raise ValueError(
@@ -219,10 +219,7 @@ def maze_dynamics(
     camera_noise_min: float = 1.0,
     camera_noise_max: float = 1.0,
     noise_seed: int = 0,
-    hide_targets: bool = False,
     unlit: bool = True,
-    bump_sense: bool = False,
-    whisker_range: float | None = None,
     max_steps: int = 1000,
 ) -> DynamicsConfig:
     """Configure rendering, movement and noise for the maze engine."""
@@ -243,9 +240,6 @@ def maze_dynamics(
         camera_noise_min=camera_noise_min,
         camera_noise_max=camera_noise_max,
         noise_seed=noise_seed,
-        hide_targets=hide_targets,
         unlit=unlit,
-        bump_sense=bump_sense,
-        whisker_range=whisker_range,
         max_steps=max_steps,
     )

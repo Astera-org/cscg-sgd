@@ -148,7 +148,7 @@ def collect_single_gpu(
     shared_episode: bool = True,
     frames_out: tuple[str, int] | None = None,
 ) -> TrainingData:
-    """Write one batch of walks to RAM or a worker slice of the shared frame array."""
+    """Write every walk in this shard to RAM or a slice of the shared frame array."""
     import torch
 
     from warpcraft.engine.contracts import RenderDirtyState
@@ -231,11 +231,11 @@ def collect_single_gpu(
     gpu_frames: object = torch.empty((actual_batch, chunk_steps, H, W, 3), dtype=torch.uint8, device=dev)
     staging_bytes = min(PINNED_STAGING_BYTES, actual_batch * chunk_steps * frame_step_bytes)
     staging: object = torch.empty((staging_bytes,), dtype=torch.uint8, pin_memory=True)
-    egress_s = 0.0
+    frame_copy_s = 0.0
 
     def _flush_frames(k: int, n_steps: int, dst: npt.NDArray[np.uint8]) -> None:
         """Copy groups of walks through a fixed-size pinned buffer."""
-        nonlocal egress_s
+        nonlocal frame_copy_s
         t_flush0 = time.perf_counter()
         row_bytes = n_steps * frame_step_bytes
         rows_per_copy = max(1, staging_bytes // row_bytes)
@@ -246,7 +246,7 @@ def collect_single_gpu(
             stage.copy_(gpu_frames[i:j, :n_steps], non_blocking=False)
             dst[i:j] = stage.numpy()
             i = j
-        egress_s += time.perf_counter() - t_flush0
+        frame_copy_s += time.perf_counter() - t_flush0
 
     total_logical_commands = 0
     t0_global = time.perf_counter()
@@ -335,7 +335,7 @@ def collect_single_gpu(
         env.close()
     elapsed = time.perf_counter() - t0_global
     print(
-        f"[collect_single_gpu] {total_logical_commands} logical commands/data rows in {elapsed:.2f}s = {total_logical_commands / elapsed:,.0f} logical commands/data rows/s (env-create {env_create_s:.2f}s, egress {egress_s:.2f}s, shared_frames={frames_out is not None})"
+        f"[collect_single_gpu] {total_logical_commands} logical commands/data rows in {elapsed:.2f}s = {total_logical_commands / elapsed:,.0f} logical commands/data rows/s (env-create {env_create_s:.2f}s, frame copy {frame_copy_s:.2f}s, shared_frames={frames_out is not None})"
     )
     if isinstance(frames_buf, np.memmap):
         frames_buf.flush()

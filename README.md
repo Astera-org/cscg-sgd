@@ -120,7 +120,7 @@ For this worker, replace `--cpu --workers 1` with `--workers 4` on four visible 
 
 To redraw Section 7 from saved data, run `python study/paper/make_3d.py` from the repository root. This needs no engine or GPU.
 
-In a seed-0 comparison, the [pinned public engine](https://github.com/Astera-org/warpcraft-engine/commit/daeb78ba3399fa6b349a868d9ae6f5daf2762f20) rendered about 0.15% of training frames differently, so compare success rates by seed when individual trials differ.
+In a seed-0 comparison, the [pinned public engine](https://github.com/Astera-org/warpcraft-engine/commit/daeb78ba3399fa6b349a868d9ae6f5daf2762f20) rendered about 0.15% of training frames differently from the engine pinned in the October 2026 snapshot, so compare success rates by seed when individual trials differ.
 
 The optional CPU replay compares both images and every pose against the archived T-maze trajectory. It uses recorded actions, so it does not test action selection or training.
 

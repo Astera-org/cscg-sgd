@@ -25,7 +25,7 @@ _NATIVE_DISTANCE = 1.0
 
 
 def validate_level(level: BenchmarkLevel) -> None:
-    """Validate the native-substep safety contract for a benchmark level."""
+    """Check that the layout uses the cell size expected by the controller."""
     if not math.isclose(float(level.cell_scale), float(CELL_SCALE), rel_tol=0.0, abs_tol=1e-07):
         raise ValueError(
             f"memory-maze control requires the installed {CELL_SCALE:g}-unit wall scale, got cell_scale={level.cell_scale!r}"
@@ -80,11 +80,11 @@ def discrete_forward_stride(config: DynamicsConfig) -> float:
 
 
 def discrete_control(action_id: int, config: DynamicsConfig) -> Control:
-    """Map one categorical eval action to its nominal physical command."""
+    """Map one categorical action to its nominal physical command."""
     if action_id == FORWARD:
         return Control(v_forward=discrete_forward_stride(config), v_turn=0.0)
     if action_id not in (TURN_LEFT, TURN_RIGHT):
-        raise ValueError(f"unknown eval action id {action_id!r}")
+        raise ValueError(f"unknown action id {action_id!r}")
     turn = math.radians(float(config.turn_angle_deg))
     if not math.isfinite(turn):
         raise ValueError(f"turn_angle_deg must be finite, got {config.turn_angle_deg!r}")
@@ -132,10 +132,10 @@ class MazeEnvLike(Protocol):
 
 @dataclass(frozen=True)
 class StepTrace:
-    """Native state boundaries visited by one logical command."""
+    """Player poses before and after one action."""
 
-    positions: npt.NDArray[np.float32]  # (native_substeps + 1, 3), including start
-    yaws: npt.NDArray[np.float32]  # (native_substeps + 1,), row 0 is pre-turn
+    positions: npt.NDArray[np.float32]  # (2, 3), including start
+    yaws: npt.NDArray[np.float32]  # (2,), row 0 is pre-turn
     command_yaws: npt.NDArray[np.float32]  # post-noise/inertia, pre-movement yaw per world
 
 
@@ -331,7 +331,7 @@ class MazeEnv:
         return cls(environment, level, config)
 
     def reset(self) -> None:
-        """Prime one episode using the benchmark's established reset tick."""
+        """Advance one tick and render the initial view."""
         self._env.step()
         self._env.render(force=True)
 

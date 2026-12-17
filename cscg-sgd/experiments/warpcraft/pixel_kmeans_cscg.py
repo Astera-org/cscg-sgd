@@ -62,18 +62,12 @@ class CscgNavModelConfig:
     cscg_data_parallel: bool = True
     cscg_chunk_len: int = 160
     cscg_init_tau: float = 5.0
-    cscg_usage_reg: float = 0.05
     cscg_sparse_transition_support: bool = True
     cscg_soft_active_threshold: float = 1e-3
     cscg_verbose_every: int = 50
     kmeans_subsample: int = 512_000
     embed_chunk: int = 262_144
     """Frames embedded per device call when assigning/soft-assigning the full walk."""
-    decode_num_splits: int | None = None
-    edge_min_prob: float = 0.05
-    max_plan_steps: int = 100
-    max_leg_steps: int = 100
-    random_action_eps: float = 0.0
     popcode_k: int = 5
     soft_beta: float = 100.0
     seed: int = 0
@@ -101,7 +95,18 @@ class CscgNavigationModel:
     def load(self, path: str | Path) -> None:
         """Load the model arrays written by build_planner and clear the previous action."""
         with np.load(path, allow_pickle=False) as archive:
-            self.config = CscgNavModelConfig(**json.loads(str(archive["config_json"])))
+            params = json.loads(str(archive["config_json"]))
+            # Older planner files include six unused options.
+            for key in (
+                "cscg_usage_reg",
+                "decode_num_splits",
+                "edge_min_prob",
+                "max_plan_steps",
+                "max_leg_steps",
+                "random_action_eps",
+            ):
+                params.pop(key, None)
+            self.config = CscgNavModelConfig(**params)
             n_clones = np.asarray(archive["n_clones"], dtype=np.int32)
             self._model = CscgModel(
                 transition_matrix=np.asarray(archive["transition_matrix"]),
@@ -956,7 +961,7 @@ def build_model_factory(
 ) -> Any:
     del run, train
     params = dict(model_params)
-    # These settings belong to perception, fitting and usage calibration.
+    # Exclude non-planner settings. The fitter sets its own rates for each method.
     for key in (
         "clone_total_budget",
         "evidence_top_k",

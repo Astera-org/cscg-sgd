@@ -27,7 +27,7 @@ STOP = -1
 
 @dataclass(frozen=True)
 class ObsPacket:
-    """What the benchmark hands an online planner each step.
+    """Inputs to the online planner at each step.
 
     ``v_fwd`` / ``v_turn`` are the realized odometry (forward metres, yaw radians)
     produced by the *previous* action, both zero on the first step.
@@ -50,7 +50,7 @@ class OnlinePlanner(Protocol):
 
 @dataclass(frozen=True)
 class TrialRollout:
-    """Actions, poses and scores recorded during a navigation trial."""
+    """Actions and poses recorded during a navigation trial."""
 
     mode: str
     actions: np.ndarray  # (n,) int32, the actions actually executed
@@ -100,8 +100,8 @@ def _trace_metrics(trace: StepTrace) -> tuple[float, float, float, npt.NDArray[n
     """Aggregate odometry and path length over one action."""
     positions = np.asarray(trace.positions, dtype=np.float64)
     yaws = np.asarray(trace.yaws, dtype=np.float64)
-    if positions.ndim != 2 or positions.shape[1] != 3 or len(positions) < 2:
-        raise RuntimeError(f"step trace positions must have shape (native_substeps + 1, 3), got {positions.shape}")
+    if positions.shape != (2, 3):
+        raise RuntimeError(f"step trace positions must have shape (2, 3), got {positions.shape}")
     if yaws.shape != (len(positions),):
         raise RuntimeError(
             f"step trace yaws must have one entry per position, got {yaws.shape} for {len(positions)} positions"
