@@ -2,6 +2,16 @@
 
 Train clone-structured cognitive graphs (CSCGs), evaluate the learned maps, and redraw the paper's figures and tables. The package includes the room generators, experiment settings, model implementations and reference results.
 
+## Reproduce the paper
+
+The code on `main` can change. To reproduce the paper with the original learner, check out the [paper version](https://github.com/Astera-org/cscg-sgd/tree/fd2b988f83151b0891ec99324abbb1f7e20710d8) before installing, then follow the README at that commit.
+
+```bash
+git clone https://github.com/Astera-org/cscg-sgd.git
+cd cscg-sgd
+git checkout --detach fd2b988f83151b0891ec99324abbb1f7e20710d8
+```
+
 ## Install and check on a CPU
 
 Enter the directory containing this README, and run the following in a terminal on macOS or Linux. Use a new environment so that the included `algorithms` package is the one Python imports.
