@@ -1,4 +1,7 @@
-"""3D (WarpCraft) figure and table, from data/warpcraft (paper/collect_data.py warpcraft)."""
+"""3D (WarpCraft) figure and table, from data/warpcraft (paper/collect_data.py warpcraft).
+
+The table covers the first three training seeds, as in the abstract.
+"""
 from __future__ import annotations
 
 import json
@@ -25,15 +28,16 @@ LINK = "#5B6E6B"
 
 ENVS = {"t_maze": "T-maze", "hard_square_10x10": r"Square room 10$\times$10"}
 ARMS = {"sgd": r"Ours", "gradcscg": r"gradCSCG~\cite{nikzad2026differentiable}"}
+SEEDS = (0, 1, 2)
 def warpcraft_table():
     rec = json.loads((DATA / "results.json").read_text())
     summary, lines = {}, []
     for env, env_label in ENVS.items():
         block = {}
         for arm in ARMS:
-            rs = sorted((r for r in rec["rows"] if r["environment"] == env and r["method"] == arm and r["phase"] == 1),
-                        key=lambda r: r["seed"])
-            assert [r["seed"] for r in rs] == [0, 1, 2] and all(r["trials"] == 50 for r in rs)
+            rs = sorted((r for r in rec["rows"] if r["environment"] == env and r["method"] == arm and r["phase"] == 1
+                         and r["seed"] in SEEDS), key=lambda r: r["seed"])
+            assert [r["seed"] for r in rs] == list(SEEDS) and all(r["trials"] == 50 for r in rs)
             assert all(r["scores"]["test"]["finite"] for r in rs)
             succ, trials = sum(r["successes"] for r in rs), sum(r["trials"] for r in rs)
             nll = [r["scores"]["test"]["nll_bps"] for r in rs]

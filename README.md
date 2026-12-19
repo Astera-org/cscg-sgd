@@ -142,6 +142,6 @@ cd ..
 python study/paper/make_3d.py
 ```
 
-The study runs seeds 0, 1 and 2 in `hard_square_10x10` and `t_maze`. Each fit is evaluated after both phases on 50 trials. See `results/warpcraft/results.json` for the 36 evaluations and `study/paper/figures/` for the figure and tables.
+The study runs seeds 0 to 9 in `hard_square_10x10` and `t_maze`. Each fit is evaluated after both phases on 50 trials. See `results/warpcraft/results.json` for the 120 evaluations and `study/paper/figures/` for the figure and tables.
 
 To run individual stages from `cscg-sgd/`, use `python -m experiments.warpcraft.stage --help`.

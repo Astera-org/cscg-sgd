@@ -1,4 +1,4 @@
-"""3D (WarpCraft) figure and three-arm table (Section 7)."""
+"""3D (WarpCraft) figure and three-arm tables (Section 7 and Appendix E), over every training seed in the readout."""
 from __future__ import annotations
 
 import json
@@ -24,77 +24,82 @@ ARMS = {"sgd": "ours", "softmax": "ours, softmax coordinates", "gradcscg": "grad
 def table():
     readout = json.loads((BENCHMARK / "data" / "warpcraft" / "results.json").read_text())
     rows = readout["rows"]
-    numbers = {}
+    seeds = sorted({r["seed"] for r in rows})
+    tasks = 50 * len(seeds)
+    numbers = {"seeds": seeds}
     lines = [r"\begin{tabular}{@{}llrrrrr@{}}", r"\toprule",
-             r"& & \multicolumn{2}{c}{success (of 150)$\uparrow$} & reached & test NLL & spatial \\",
+             rf"& & \multicolumn{{2}}{{c}}{{success (of {tasks})$\uparrow$}} & reached & test NLL & spatial \\",
              r"Environment & Method & first phase & final & (final)$\uparrow$ & (bits/obs.)$\downarrow$ & spread (m)$\downarrow$ \\", r"\midrule"]
     for env, env_label in ENVS.items():
         for i, (arm, label) in enumerate(ARMS.items()):
-            def pick(phase):
-                rs = sorted((r for r in rows if r["environment"] == env and r["method"] == arm and r["phase"] == phase),
-                            key=lambda r: r["seed"])
-                assert [r["seed"] for r in rs] == [0, 1, 2]
-                return rs
-            p0, p1 = pick(0), pick(1)
+            p0, p1 = pick(rows, env, arm, 0, seeds), pick(rows, env, arm, 1, seeds)
             row = {"first_phase": sum(r["successes"] for r in p0), "final": sum(r["successes"] for r in p1),
                    "final_per_seed": [r["successes"] for r in p1], "reached": sum(r["reached"] for r in p1),
                    "nll": st.mean(r["scores"]["test"]["nll_bps"] for r in p1),
                    "rms": st.mean(r["occupancy_weighted_spatial_rms_m"] for r in p1)}
             numbers[f"{env}/{arm}"] = row
-            lines.append(f"{env_label if i == 0 else ''} & {label} & {row['first_phase']} ({row['first_phase'] / 1.5:.0f}\\%) & "
-                         f"{row['final']} ({row['final'] / 1.5:.0f}\\%) & {row['reached']} & {row['nll']:.2f} & {row['rms']:.2f} \\\\")
+            lines.append(f"{env_label if i == 0 else ''} & {label} & {row['first_phase']} ({100 * row['first_phase'] / tasks:.0f}\\%) & "
+                         f"{row['final']} ({100 * row['final'] / tasks:.0f}\\%) & {row['reached']} & {row['nll']:.2f} & {row['rms']:.2f} \\\\")
         if env == "t_maze":
             lines.append(r"\addlinespace")
     lines += [r"\bottomrule", r"\end{tabular}"]
     (OUT / "warpcraft_table.tex").write_text("\n".join(lines) + "\n")
     numbers["paired_navigation"] = readout["paired_navigation"]
     (OUT / "warpcraft_numbers.json").write_text(json.dumps(numbers, indent=1) + "\n")
-    seed_table(rows)
-    paired_table(readout["paired_navigation"])
+    seed_table(rows, seeds)
+    paired_table(rows, readout["paired_navigation"], seeds)
     return numbers
 
 
 SHORT = {"sgd": "ours", "softmax": "softmax coordinates", "gradcscg": "gradCSCG"}
+PAIRS = [("sgd", "softmax"), ("sgd", "gradcscg"), ("softmax", "gradcscg")]
 
 
-def seed_table(rows):
-    """Appendix: every fit at both endpoints (successes of 50), and final test NLL and spatial spread per seed."""
-    lines = [r"\begin{tabular}{@{}lrrrrrrrrrrrr@{}}", r"\toprule",
-             r"& \multicolumn{6}{c}{successes (of 50)$\uparrow$} & \multicolumn{3}{c}{test NLL$\downarrow$} "
-             r"& \multicolumn{3}{c}{spread (m)$\downarrow$} \\",
-             r"\cmidrule(lr){2-7}\cmidrule(lr){8-10}\cmidrule(l){11-13}",
-             r"& \multicolumn{3}{c}{first phase} & \multicolumn{3}{c}{final} & \multicolumn{3}{c}{final} & \multicolumn{3}{c}{final} \\",
-             r"\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(l){11-13}",
-             r"Method & 0 & 1 & 2 & 0 & 1 & 2 & 0 & 1 & 2 & 0 & 1 & 2 \\", r"\midrule"]
+def pick(rows, env, arm, phase, seeds):
+    rs = sorted((r for r in rows if r["environment"] == env and r["method"] == arm and r["phase"] == phase),
+                key=lambda r: r["seed"])
+    assert [r["seed"] for r in rs] == seeds
+    return rs
+
+
+def seed_table(rows, seeds):
+    """Appendix: every fit. Per seed and arm: successes (of 50) at both endpoints, final test NLL and spatial spread."""
+    lines = [r"\begin{tabular}{@{}lrrrrrrrrrrrrr@{}}", r"\toprule",
+             r"& & \multicolumn{4}{c}{ours} & \multicolumn{4}{c}{softmax coordinates} & \multicolumn{4}{c}{gradCSCG} \\",
+             r"\cmidrule(lr){3-6}\cmidrule(lr){7-10}\cmidrule(l){11-14}",
+             r"Environment & seed" + " & first & final & NLL & spread" * 3 + r" \\", r"\midrule"]
     for env, env_label in ENVS.items():
-        lines.append(rf"\multicolumn{{13}}{{@{{}}l}}{{\emph{{{env_label}}}}} \\")
-        for arm in ARMS:
-            def pick(phase):
-                return sorted((r for r in rows if r["environment"] == env and r["method"] == arm and r["phase"] == phase),
-                              key=lambda r: r["seed"])
-            p0, p1 = pick(0), pick(1)
-            cells = ([str(r["successes"]) for r in p0] + [str(r["successes"]) for r in p1]
-                     + [f"{r['scores']['test']['nll_bps']:.2f}" for r in p1]
-                     + [f"{r['occupancy_weighted_spatial_rms_m']:.2f}" for r in p1])
-            lines.append(f"{SHORT[arm]} & " + " & ".join(cells) + " \\\\")
+        for k, seed in enumerate(seeds):
+            cells = []
+            for arm in ARMS:
+                r0, r1 = (pick(rows, env, arm, phase, seeds)[k] for phase in (0, 1))
+                cells += [str(r0["successes"]), str(r1["successes"]), f"{r1['scores']['test']['nll_bps']:.2f}",
+                          f"{r1['occupancy_weighted_spatial_rms_m']:.2f}"]
+            lines.append(f"{env_label if k == 0 else ''} & {seed} & " + " & ".join(cells) + " \\\\")
+        if env == "t_maze":
+            lines.append(r"\addlinespace")
     lines += [r"\bottomrule", r"\end{tabular}"]
     (OUT / "warpcraft_seeds.tex").write_text("\n".join(lines) + "\n")
 
 
-def paired_table(paired):
-    """Appendix: paired outcomes of the same 150 final-endpoint tasks per environment (summed over seeds)."""
-    lines = [r"\begin{tabular}{@{}llrrrr@{}}", r"\toprule",
-             r"A & B & both succeed & only A & only B & neither \\", r"\midrule"]
-    pairs = [("sgd", "softmax"), ("sgd", "gradcscg"), ("softmax", "gradcscg")]
+def paired_table(rows, paired, seeds):
+    """Appendix: paired outcomes of the same final-endpoint tasks per environment (summed over seeds), and the seeds
+    on which A succeeds on more tasks than B, on fewer, and on as many."""
+    tasks = 50 * len(seeds)
+    lines = [r"\begin{tabular}{@{}llrrrrc@{}}", r"\toprule",
+             rf"& & \multicolumn{{4}}{{c}}{{tasks (of {tasks})}} & seeds \\", r"\cmidrule(lr){3-6}",
+             r"A & B & both succeed & only A & only B & neither & A:B:tie \\", r"\midrule"]
     for env, env_label in ENVS.items():
-        lines.append(rf"\multicolumn{{6}}{{@{{}}l}}{{\emph{{{env_label}}}}} \\")
-        for a, b in pairs:
+        lines.append(rf"\multicolumn{{7}}{{@{{}}l}}{{\emph{{{env_label}}}}} \\")
+        for a, b in PAIRS:
             rs = [r for r in paired if r["environment"] == env and r["phase"] == 1 and (r["left"], r["right"]) == (a, b)]
-            assert len(rs) == 3
+            assert sorted(r["seed"] for r in rs) == seeds
             tot = {k: sum(r[k] for r in rs) for k in ("both_success", "left_only_success", "right_only_success", "both_failure")}
-            assert sum(tot.values()) == 150
-            lines.append(f"{SHORT[a]} & {SHORT[b]} & {tot['both_success']} & "
-                         f"{tot['left_only_success']} & {tot['right_only_success']} & {tot['both_failure']} \\\\")
+            assert sum(tot.values()) == tasks
+            diffs = [x["successes"] - y["successes"] for x, y in zip(pick(rows, env, a, 1, seeds), pick(rows, env, b, 1, seeds))]
+            wins, losses = sum(d > 0 for d in diffs), sum(d < 0 for d in diffs)
+            lines.append(f"{SHORT[a]} & {SHORT[b]} & {tot['both_success']} & {tot['left_only_success']} & "
+                         f"{tot['right_only_success']} & {tot['both_failure']} & {wins}:{losses}:{len(diffs) - wins - losses} \\\\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     (OUT / "warpcraft_paired.tex").write_text("\n".join(lines) + "\n")
 

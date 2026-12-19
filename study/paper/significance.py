@@ -43,17 +43,20 @@ def main():
                 entry = sign_test(better, worse) | {"ties": len(pairs) - better - worse, "walks": len(pairs)}
                 result["rooms"][room][f"{other} / {key}"] = entry
                 print(f"{room:11s} ours vs {other:28s} {key:18s} better {better:2d} worse {worse:2d} ties {entry['ties']} p={entry['p']}")
-    three = json.loads((ROOT.parent / "cscg-sgd" / "data" / "warpcraft" / "results.json").read_text())
-    final = max(p["phase"] for p in three["paired_navigation"])
-    for env in sorted({p["environment"] for p in three["paired_navigation"]}):
+    readout = json.loads((ROOT.parent / "cscg-sgd" / "data" / "warpcraft" / "results.json").read_text())
+    final = max(r["phase"] for r in readout["rows"])
+    for env in sorted({r["environment"] for r in readout["rows"]}):
+        successes = {}
+        for r in readout["rows"]:
+            if r["environment"] == env and r["phase"] == final:
+                successes.setdefault(r["method"], {})[r["seed"]] = r["successes"]
         for left, right in (("sgd", "softmax"), ("sgd", "gradcscg")):
-            rows = [p for p in three["paired_navigation"] if p["environment"] == env and p["phase"] == final
-                    and p["left"] == left and p["right"] == right]
-            b = sum(p["left_only_success"] for p in rows)
-            c = sum(p["right_only_success"] for p in rows)
-            p_value = float(binomtest(b, b + c, 0.5).pvalue) if b + c else None
-            result["3d"][f"{env} / {left} vs {right}"] = {"left_only": b, "right_only": c, "p": p_value}
-            print(f"{env:18s} {left} vs {right:9s} only left {b:3d} only right {c:3d} McNemar p={p_value:.2g}")
+            seeds = sorted(set(successes[left]) & set(successes[right]))
+            diffs = [successes[left][s] - successes[right][s] for s in seeds]
+            better, worse = sum(d > 0 for d in diffs), sum(d < 0 for d in diffs)
+            entry = sign_test(better, worse) | {"ties": len(diffs) - better - worse, "seeds": len(diffs)}
+            result["3d"][f"{env} / {left} vs {right}"] = entry
+            print(f"{env:18s} {left} vs {right:9s} seeds better {better:2d} worse {worse:2d} ties {entry['ties']} p={entry['p']}")
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "significance.json").write_text(json.dumps(result, indent=1) + "\n")
 
