@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 ENVIRONMENTS = ('hard_square_10x10', 't_maze')
-SEEDS = (0, 1, 2)
+SEEDS = tuple(range(10))
 METHODS = {'sgd': 'Ours', 'softmax': 'Ours with softmax coordinates', 'gradcscg': 'gradCSCG'}
 
 

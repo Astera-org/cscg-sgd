@@ -4,12 +4,12 @@ Train clone-structured cognitive graphs (CSCGs), evaluate the learned maps, and 
 
 ## Reproduce the paper
 
-The code on `main` can be updated as we make more progress. To reproduce the paper with the original learner, check out the [paper version](https://github.com/Astera-org/cscg-sgd/tree/fd2b988f83151b0891ec99324abbb1f7e20710d8) before installing, then follow the README at that commit.
+The code on `main` can be updated as we make more progress. To reproduce the paper with the original learner, check out the [paper version](https://github.com/Astera-org/cscg-sgd/tree/708bb5e57280ed02ae5b364305a8f685da04cc87) before installing, then follow the README at that commit.
 
 ```bash
 git clone https://github.com/Astera-org/cscg-sgd.git
 cd cscg-sgd
-git checkout --detach fd2b988f83151b0891ec99324abbb1f7e20710d8
+git checkout --detach 708bb5e57280ed02ae5b364305a8f685da04cc87
 ```
 
 ## Install and check on a CPU
@@ -152,6 +152,6 @@ cd ..
 python study/paper/make_3d.py
 ```
 
-The study runs seeds 0, 1 and 2 in `hard_square_10x10` and `t_maze`. Each fit is evaluated after both phases on 50 trials. See `results/warpcraft/results.json` for the 36 evaluations and `study/paper/figures/` for the figure and tables.
+The study runs seeds 0 to 9 in `hard_square_10x10` and `t_maze`. Each fit is evaluated after both phases on 50 trials. See `results/warpcraft/results.json` for the 120 evaluations and `study/paper/figures/` for the figure and tables.
 
 To run individual stages from `cscg-sgd/`, use `python -m experiments.warpcraft.stage --help`.
